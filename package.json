@@ -5,7 +5,7 @@
   "scripts": {
     "assets": "node tools/fetch-assets.js",
     "optimize": "node tools/optimize-images.js",
-    "build": "node tools/generate-seo.js",
+    "seo": "node tools/generate-seo.js",
     "qa": "node tools/qa.js",
     "lighthouse": "lighthouse http://localhost:8080 --only-categories=performance,accessibility,best-practices,seo --output=json --output-path=qa-screenshots/lighthouse.json"
   },
