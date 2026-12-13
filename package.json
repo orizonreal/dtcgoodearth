@@ -1,0 +1,17 @@
+{
+  "name": "dtc-good-earth",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "assets": "node tools/fetch-assets.js",
+    "optimize": "node tools/optimize-images.js",
+    "build": "node tools/generate-seo.js",
+    "qa": "node tools/qa.js",
+    "lighthouse": "lighthouse http://localhost:8080 --only-categories=performance,accessibility,best-practices,seo --output=json --output-path=qa-screenshots/lighthouse.json"
+  },
+  "devDependencies": {
+    "sharp": "^0.34.0",
+    "playwright": "^1.58.0",
+    "lighthouse": "^12.8.0"
+  }
+}

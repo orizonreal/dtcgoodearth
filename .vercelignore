@@ -1,0 +1,8 @@
+assets/source/
+assets/documents/
+**/*.pdf
+tools/
+qa-screenshots/
+node_modules/
+README.md
+

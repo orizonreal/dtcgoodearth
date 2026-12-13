@@ -1,0 +1,20 @@
+{
+  "name": "DTC Good Earth",
+  "short_name": "Good Earth",
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#1E4D3B",
+  "background_color": "#F6F2EA",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

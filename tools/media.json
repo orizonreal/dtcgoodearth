@@ -1,0 +1,96 @@
+{
+  "highlights": [
+    {
+      "key": "pond",
+      "file": "2025/07/03.jpg",
+      "title": "Natural Pond & Floating Deck",
+      "description": "Spend a quiet moment by the natural pond from its floating deck."
+    },
+    {
+      "key": "pool",
+      "file": "highlight-1",
+      "title": "Cascading Swimming Pool",
+      "description": "Make time for a swim in the community’s cascading pool."
+    },
+    {
+      "key": "homes",
+      "file": "highlight-3",
+      "title": "2 & 3 BHK Homes",
+      "description": "Explore two apartment configurations for different household needs."
+    },
+    {
+      "key": "garden",
+      "file": "2025/07/04.jpg",
+      "title": "Stepped Garden & Reflexology Path",
+      "description": "Take an evening walk through the stepped garden and along the reflexology path."
+    }
+  ],
+  "plans": [
+    {
+      "id": "A",
+      "unit": "3 BHK",
+      "area": "662 sq ft carpet"
+    },
+    {
+      "id": "B",
+      "unit": "",
+      "area": ""
+    },
+    {
+      "id": "C",
+      "unit": "",
+      "area": ""
+    },
+    {
+      "id": "D",
+      "unit": "",
+      "area": ""
+    },
+    {
+      "id": "E",
+      "unit": "",
+      "area": ""
+    },
+    {
+      "id": "F",
+      "unit": "2 BHK",
+      "area": ""
+    },
+    {
+      "id": "F3",
+      "unit": "",
+      "area": ""
+    },
+    {
+      "id": "G",
+      "unit": "",
+      "area": ""
+    }
+  ],
+  "gallery": [
+    {
+      "id": "01",
+      "caption": "Pool and apartment towers"
+    },
+    {
+      "id": "02",
+      "caption": "Bedroom interior"
+    },
+    {
+      "id": "03",
+      "caption": "Waterfront landscaping"
+    },
+    {
+      "id": "04",
+      "caption": "Stepped garden and landscaped path"
+    },
+    {
+      "id": "05",
+      "caption": "Landscaped recreation area"
+    },
+    {
+      "id": "06",
+      "caption": "Children’s play area"
+    }
+  ]
+}
