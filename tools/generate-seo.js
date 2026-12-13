@@ -24,7 +24,7 @@ const call=(label)=>filled(c.PHONE)?`<a href="tel:+${c.PHONE.replace(/\D/g,'')}"
 const whatsapp=(label)=>/^91[6-9]\d{9}$/.test(c.WHATSAPP_NUMBER)?`<a href="https://wa.me/${c.WHATSAPP_NUMBER}" target="_blank" rel="noopener noreferrer">${label}</a>`:`<span>${label}</span>`;
 const rera='https://rera.wb.gov.in';
 const reras=Object.entries(c.reraNumbers).map(([phase,no])=>`${phase} ${no}`).join(' · ');
-const disclosure=cp?`This website is managed by ${partner}, not by DTC Group.`:'Authorised channel partner of DTC Group. This website is managed by the channel partner, not by DTC Group.';
+const disclosure=cp?`This website is managed by ${partner}, not by DTC Group.`:'Authorised channel partner of DTC Group.';
 const partnerReady=filled(c.channelPartnerName)&&filled(c.channelPartnerReraNumber);
 const areaRange=(unit)=>{
   const [low,high]=c.carpetRanges[unit];
