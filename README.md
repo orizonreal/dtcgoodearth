@@ -1,72 +1,116 @@
 # DTC Good Earth landing page
 
-Static HTML and vanilla JavaScript for an authorised DTC Group channel partner. Montserrat and Nunito Sans are self-hosted. The page uses a green and cream palette and serves developer artwork locally.
+Static HTML and vanilla JavaScript for an authorised DTC Group channel partner. The site serves developer artwork and self-hosted fonts locally.
 
-## Settings
+## Settings and SEO
 
-Edit `userassets/js/site-config.js`, then run `node tools/generate-seo.js`. It rebuilds the HTML, metadata, schema, sitemap, robots.txt, llms.txt, manifest and Vercel configuration. Change the dates and prices in the configuration. Supported price formats include `₹48 Lakh` and `₹1.07 Cr`. If pricing changes, rerun optimization to refresh the social image.
+Fill in `userassets/js/site-config.js`, then run `npm run seo`. The command rejects empty or TODO values for `channelPartnerName`, `channelPartnerReraNumber`, `PHONE`, `WHATSAPP_NUMBER` and `SITE_URL`. Use the final HTTPS site origin, an Indian display phone number and WhatsApp digits in the form `91XXXXXXXXXX`. The supplied Vercel host is configured as `dtcgoodearth.vercel.app`.
 
-Set the production and Vercel host names, channel-partner business details, contact numbers, verified map pin and tracking container. The preview is marked noindex while the production domain is unset. Add the channel-partner identity and RERA number to emit RealEstateAgent structured data. Confirm the remaining project facts before release.
+`node tools/generate-seo.js --preview` regenerates the local placeholder preview. Production SEO generates the canonical, absolute social URLs, sitemap and ApartmentComplex, FAQPage and RealEstateAgent JSON-LD. Vercel applies the noindex response header to its preview hosts. The landing page HTML has no robots noindex directive.
 
-## Leads and tracking
+If prices change, rerun the optimizer so the social image reflects them.
 
-All four forms use `submitLead()` in `userassets/js/site.js`. A configured endpoint receives a JSON POST with name, normalized phone, optional email, unit, timeline, visit day/time, requested item, form ID, consent, page URL, attribution and timestamp. The endpoint should accept JSON and allow the site origin via CORS. With no endpoint, the form opens a WhatsApp message on the configured channel-partner number. A failed endpoint offers a WhatsApp link when that number is configured.
+## Google Sheets leads
 
-A valid GTM ID adds a deferred head script and the noscript iframe. The data layer receives `generate_lead`, `click_whatsapp`, `click_call` and `open_enquiry_modal`. Verify tracking against the production container once supplied.
+The configured Apps Script writes to **DTC Good Earth Leads** in spreadsheet `1UDtBlPjCvdMm5JJfqITlalzPvU_I1O3-Y2ICdYbDv-4`. The website and the Sheet use the same 18 fields, in this order:
 
-Brochure and detailed plan requests go through the enquiry modal. The website accepts the request and the channel-partner team fulfils it. Source artwork and brochure PDFs are excluded from deployments. Store the approved brochure in your private fulfilment workflow.
+```text
+name, phone, email, unit, timeframe, visit_day, visit_time, requested_item,
+form_id, page_url, utm_source, utm_medium, utm_campaign, utm_term, utm_content,
+gclid, fbclid, website
+```
+
+Phone is normalized to `+91XXXXXXXXXX`. Missing fields are empty strings. The `website` input is a honeypot and must remain empty. The form requires contact consent. The script writes lead values as plain data and escapes formula-like values.
+
+Each form validates, disables submission and pushes `generate_lead` before posting a JSON string as plain text with keepalive. It waits up to 2.5 seconds, then shows **Open WhatsApp** and navigates the same tab to the prepared message, including when the endpoint returns an error or times out. The visitor taps Send in WhatsApp.
+
+To update the script, open **Extensions → Apps Script** from the Sheet, apply `tools/apps-script-lead-endpoint.gs`, then edit the web app deployment to use a new version. Verify the deployed `/exec` endpoint with one agreed test enquiry. The call and WhatsApp numbers come from `userassets/js/site-config.js`.
+
+The enquiry modal handles brochure and detailed plan requests. Keep the approved brochure in the team's fulfilment workflow. A configured GTM container loads after page load and receives `generate_lead`, `click_whatsapp`, `click_call` and `open_enquiry_modal` events.
 
 ## Local preview and QA
 
 ```shell
+npm install
+npx playwright install chromium
+node tools/generate-seo.js --preview
 python -m http.server 8080
 ```
 
-Open http://localhost:8080/. After installing the package dependencies, install the browser with `npx playwright install chromium` and run `npm run qa`. Use `npm run lighthouse` while the server is running. Screenshots and Lighthouse JSON go into `qa-screenshots/`. The form checks intercept submissions and exercise both routing paths using test data. For release QA use `npm run qa -- --require-media`. The `--local-files` option lets Playwright serve the project files when local HTTP is restricted.
+Run `npm run qa -- --require-media` and `npm run lighthouse` while the server is running. QA writes screenshots and reports to `qa-screenshots/`. The form tests intercept Apps Script and WhatsApp, exercise success, error and timeout, and save screenshots for unexpected visible TODOs or empty boxes. Use `npm run qa -- --local-files --require-media` when local HTTP access is restricted.
 
-## Images and video
+## Media
 
-```shell
-node tools/fetch-assets.js
-npm install
-node tools/optimize-images.js
-node tools/generate-seo.js
-```
+`node tools/fetch-assets.js` retrieves the base media and WordPress extras. `node tools/optimize-images.js --all` generates the published renditions and local reference derivatives. See `assets/source/index.json` and `assets/source/extras.json` for developer provenance. The sources and reference derivatives are excluded from deployments. `tools/media.json` sets image assignments and the transcribed plan values.
 
-The downloader writes official artwork and an index under `assets/source/`. Its additional-media inventory is `assets/source/extras.json`. The optimizer selects the largest available source for each indexed asset, builds WebP sets and responsive crops, creates icon and social assets, and records dimensions in `assets/optimized/manifest.json`. Update image mappings, captions and verified plan information in `tools/media.json` before optimizing. Set `heroFile` there to use a different official source image.
-
-The site includes DTC Group’s published YouTube walkthrough, `pvcG4UBecT4`, loaded on tap. To switch to self-hosted media, put the source under `assets/source/`, set `videoFile` in `tools/media.json`, and rerun the optimizer with ffmpeg installed. Set `videoSrc` to `assets/video/walkthrough.mp4`. Clear both video settings to hide the section and its nav link.
-
-## Media included in this build
-
-| Page use | Official source |
+| Page use | Developer artwork |
 | --- | --- |
-| Hero render | `2025/07/lead.png` |
-| Cascading Swimming Pool | `2025/05/1.png` |
-| 2 & 3 BHK Homes | `2025/05/3.png` |
-| Natural Pond & Floating Deck | `2025/07/03.jpg`, waterfront render |
-| Stepped Garden & Reflexology Path | `2025/07/04.jpg`, stepped garden render |
-| Gallery | `2025/07/01.jpg`, `02.jpg`, `03.jpg`, `04.jpg`, `06.jpg` |
-| Logo and icons | Official white logo on green and official favicon |
-| Plan A | Developer plan, 3 BHK 2T, 662 sq ft carpet |
-| Additional rendering | `2025/08/Banner-Image-1-scaled.jpg` in source assets |
+| Hero | `2025/07/Banner-1.jpg`, 1600 × 900 evening rendering without an overlaid tagline |
+| Logo | `2025/05/Good-Earth-Logo-2.png`, dark logo on white |
+| Highlights | `1.png` pool, `3.png` homes, `03.jpg` waterfront, `04.jpg` stepped garden |
+| Location | `2025/07/Map.png` |
+| Gallery | `01.jpg`, `02.jpg`, `03.jpg`, `04.jpg`, `06.jpg` |
+| Walkthrough | DTC Group YouTube `pvcG4UBecT4`, loaded on tap |
 
-`2025/05/4.png` depicts storefronts and is kept as source reference pending confirmation of the commercial plaza. The gallery contains the five renders shown on the developer’s live page. `05.jpg` remains an optional download probe.
+### Source inventory
+
+Original media consists of 63 files plus `index.json` and `extras.json`. Scaled, original and small floor-plan variants are present where listed by the developer.
+
+| Directory | Contents |
+| --- | --- |
+| `2025/02` | White logo and 1536px variant, Rectangle-30 background |
+| `2025/05` | Highlights 1–4, Frame-38 and Frame-38-1, dark logo, Group-38-1 and Group-39-1, Rectangle-22/23/27 safety images |
+| `2025/06` | Three 3D floor/roof plans and their scaled copies, fire-safety image and icon, Palmgrove map and scaled copy |
+| `2025/07` | Gallery 01–04 and 06, plans A–G and F3 with variants, two banners, two favicon sizes, lead artwork, project map and Master.svg |
+| `2025/08` | Tall banner render with marketing copy and its scaled copy |
+
+`Use-this-logo.png` and gallery `05.jpg` returned 404. The dark logo in the extras is used in place of the former. `Master.svg` is an empty SVG image container with no embedded image reference or visible plan.
+
+### WordPress extras
+
+| File (original name) | Visual classification |
+| --- | --- |
+| Banner-Image-1.jpg | Landscaped tower render with an overlaid logo and tagline |
+| Banner-1.jpg | Evening exterior tower render used as the hero |
+| Banner.jpg | Alternate evening exterior render with a closer framing |
+| Master.svg | Empty SVG image container, no visible artwork |
+| DTC_Good-Earth-White-LOGO.png | White project logo |
+| Good-Earth-Logo-2.png | Dark project logo used on light surfaces |
+| 3BHK-TYPE-2-GROUND-FLOOR.png | 3D ground-floor cutaway |
+| 3BHK-TYPE-2-FIRST-FLOOR.png | 3D first-floor cutaway |
+| 3BHK-PREMIUM-TYPE-1-ROOF.png | 3D premium roof/terrace cutaway |
+| Fire-safety.jpg | Fire-hose reel and extinguisher photo |
+| Location-Map_Palmgrove.png | Palmgrove location map kept as reference |
+| Frame-38-1.png | Dark leaf-pattern background artwork |
+| Frame-38.png | Larger dark leaf-pattern background with accent shapes |
+| Group-39-1.png | Darkened poolside render |
+| Group-38-1.png | Alternate darkened poolside render |
+
+### Printed carpet areas
+
+The displayed ranges are read from `carpetRanges` in `userassets/js/site-config.js`.
+
+| Plan | Unit | Carpet area |
+| --- | --- | ---: |
+| A | 3 BHK | 662 sq ft |
+| B | 2 BHK | 551 sq ft |
+| C | 2 BHK | 541 sq ft |
+| D | 3 BHK | 662 sq ft |
+| E | 3 BHK | 752 sq ft |
+| F | 2 BHK | 538 sq ft |
+| F3 | 3 BHK | 658 sq ft |
+| G | 3 BHK | 752 sq ft |
 
 ## Before release
 
-- Enter company name, CP RERA, office address, phone, WhatsApp, production domain, Vercel host, GTM ID, lead endpoint and social links.
-- Supply the verified map pin, map artwork, and the official colour logo if preferred.
-- Supply the brochure PDF and confirm carpet-area ranges, possession timing, Orchid International School distance, pickup and drop, and whether the infinity pool wording and commercial plaza can be published.
-- Retrieve plans B, C, D, E, F, F3 and G. Plan F is labelled 2 BHK by the developer. Verify the other unit labels and printed areas from the images.
-- Verify the original `2.png` highlight, `05.jpg` if available, and the WordPress media inventory. The fallback assets above are official developer renders.
-- Run the production mobile Lighthouse audit and verify live lead delivery, GTM and SEO after configuration.
+- Supply the legal channel-partner name, agent WBRERA registration number, and final HTTPS domain. The name and agent RERA are the only on-page placeholders.
+- Supply the GTM ID if tracking is needed. Verify one real enquiry reaches the Sheet and opens the configured WhatsApp number.
+- Supply optional office address, social links, verified map pin, possession timing, Orchid International School distance and developer intro. Confirm whether pickup and drop should appear.
+- Provide the approved brochure PDF for fulfilment. Confirm the infinity pool and commercial plaza details before adding either to the copy.
+- Verify the Vercel host header, production canonical and sitemap after deployment.
 
+## QA results
 
+Chromium passed all 16 requested viewports, including the empty-box and visible TODO checks. Seven lead paths passed with mocked Apps Script and WhatsApp, including success, network failure and timeout. Both walkthrough poster fallback steps passed with simulated thumbnail failures.
 
-## Preview QA results
-
-- Chromium passed all 14 requested widths plus two landscape viewports. Checks covered overflow, loaded images, anchors, menu, stacked enquiry and privacy modals, gallery navigation and Plan A zoom.
-- All four forms passed invalid and valid submissions with both a simulated JSON endpoint and a simulated WhatsApp destination.
-- Lighthouse mobile (Performance / Accessibility / Best Practices / SEO): 93 / 100 / 100 / 66. LCP 2.80 s, CLS 0.000, and total transfer 546 KiB. The preview uses noindex. Production timing, INP and device-specific browser behaviour require separate verification.
-- The available gallery and Plan A were tested. Release QA still requires the other seven plans and location map.
+One Lighthouse mobile run on the local preview scored 94 Performance, 100 Accessibility, 100 Best Practices and 100 SEO. LCP was 2.422 seconds. The Sheet and WhatsApp tests used mocked endpoints.

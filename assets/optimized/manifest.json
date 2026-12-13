@@ -3,35 +3,73 @@
     {
       "src": "assets/optimized/logo-white-160.webp",
       "width": 160,
-      "height": 93,
+      "height": 83,
       "fallback": "assets/optimized/logo-white.png"
     },
     {
       "src": "assets/optimized/logo-white-320.webp",
       "width": 320,
-      "height": 185
+      "height": 166
     },
     {
       "src": "assets/optimized/logo-white-480.webp",
       "width": 480,
-      "height": 278
+      "height": 250
+    }
+  ],
+  "logo-color": [
+    {
+      "src": "assets/optimized/logo-color-160.webp",
+      "width": 160,
+      "height": 77,
+      "fallback": "assets/optimized/logo-color.png"
+    },
+    {
+      "src": "assets/optimized/logo-color-320.webp",
+      "width": 320,
+      "height": 153
+    },
+    {
+      "src": "assets/optimized/logo-color-480.webp",
+      "width": 480,
+      "height": 230
     }
   ],
   "hero": [
     {
-      "src": "assets/optimized/hero-400.webp",
-      "width": 400,
-      "height": 290
+      "src": "assets/optimized/hero-960.webp",
+      "width": 960,
+      "height": 540,
+      "avif": "assets/optimized/hero-960.avif"
     },
     {
-      "src": "assets/optimized/hero-600.webp",
+      "src": "assets/optimized/hero-1280.webp",
+      "width": 1280,
+      "height": 720,
+      "avif": "assets/optimized/hero-1280.avif"
+    },
+    {
+      "src": "assets/optimized/hero-1600.webp",
+      "width": 1600,
+      "height": 900,
+      "avif": "assets/optimized/hero-1600.avif"
+    }
+  ],
+  "map": [
+    {
+      "src": "assets/optimized/map-600.webp",
       "width": 600,
-      "height": 434
+      "height": 415
     },
     {
-      "src": "assets/optimized/hero-728.webp",
-      "width": 728,
-      "height": 527
+      "src": "assets/optimized/map-900.webp",
+      "width": 900,
+      "height": 622
+    },
+    {
+      "src": "assets/optimized/map-992.webp",
+      "width": 992,
+      "height": 686
     }
   ],
   "plan-a": [
@@ -41,9 +79,88 @@
       "height": 1708
     },
     {
-      "src": "assets/optimized/plan-a-1349.webp",
-      "width": 1349,
-      "height": 2560
+      "src": "assets/optimized/plan-a-1600.webp",
+      "width": 1600,
+      "height": 3037
+    }
+  ],
+  "plan-b": [
+    {
+      "src": "assets/optimized/plan-b-900.webp",
+      "width": 900,
+      "height": 1708
+    },
+    {
+      "src": "assets/optimized/plan-b-1600.webp",
+      "width": 1600,
+      "height": 3037
+    }
+  ],
+  "plan-c": [
+    {
+      "src": "assets/optimized/plan-c-900.webp",
+      "width": 900,
+      "height": 1708
+    },
+    {
+      "src": "assets/optimized/plan-c-1600.webp",
+      "width": 1600,
+      "height": 3037
+    }
+  ],
+  "plan-d": [
+    {
+      "src": "assets/optimized/plan-d-900.webp",
+      "width": 900,
+      "height": 1708
+    },
+    {
+      "src": "assets/optimized/plan-d-1600.webp",
+      "width": 1600,
+      "height": 3037
+    }
+  ],
+  "plan-e": [
+    {
+      "src": "assets/optimized/plan-e-900.webp",
+      "width": 900,
+      "height": 1708
+    },
+    {
+      "src": "assets/optimized/plan-e-1600.webp",
+      "width": 1600,
+      "height": 3037
+    }
+  ],
+  "plan-f": [
+    {
+      "src": "assets/optimized/plan-f-900.webp",
+      "width": 900,
+      "height": 1708
+    },
+    {
+      "src": "assets/optimized/plan-f-1600.webp",
+      "width": 1600,
+      "height": 3037
+    }
+  ],
+  "plan-g": [
+    {
+      "src": "assets/optimized/plan-g-900.webp",
+      "width": 900,
+      "height": 1708
+    },
+    {
+      "src": "assets/optimized/plan-g-1600.webp",
+      "width": 1600,
+      "height": 3037
+    }
+  ],
+  "plan-f3": [
+    {
+      "src": "assets/optimized/plan-f3-840.webp",
+      "width": 840,
+      "height": 1069
     }
   ],
   "gallery-01": [
@@ -158,9 +275,16 @@
   ],
   "hero-mobile": [
     {
-      "src": "assets/optimized/hero-mobile-421.webp",
-      "width": 421,
-      "height": 526
+      "src": "assets/optimized/hero-mobile-828.webp",
+      "width": 828,
+      "height": 466,
+      "avif": "assets/optimized/hero-mobile-828.avif"
+    },
+    {
+      "src": "assets/optimized/hero-mobile-1080.webp",
+      "width": 1080,
+      "height": 608,
+      "avif": "assets/optimized/hero-mobile-1080.avif"
     }
   ],
   "highlight-pond": [

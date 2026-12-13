@@ -14,7 +14,6 @@ let attribution={};
 try{attribution=JSON.parse(session.get('ge-attribution')||'{}')||{};}catch{/* Ignore stale data. */}
 if(keys.some((key)=>params.get(key))){
   attribution=Object.fromEntries(keys.flatMap((key)=>params.get(key)?[[key,params.get(key).slice(0,200)]]:[]));
-  attribution.landing_page=location.href.split('#')[0];
   session.set('ge-attribution',JSON.stringify(attribution));
 }
 const normaliseIndianMobile=(value)=>{
@@ -23,35 +22,32 @@ const normaliseIndianMobile=(value)=>{
   if(digits.length===11&&digits.startsWith('0'))digits=digits.slice(1);
   return /^[6-9]\d{9}$/.test(digits)?digits:'';
 };
-const hasWA=/^91[6-9]\d{9}$/.test(c.WHATSAPP_NUMBER);
-const waURL=(message)=>hasWA?`https://wa.me/${c.WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`:'';
-all('[data-wa-message]').forEach((a)=>a.href=waURL(`Interested in ${c.projectName}, Madhyamgram.`));
-const links={email:'Email',unit:'Unit type',timeframe:'Buying timeline',visit_day:'Preferred day',visit_time:'Preferred time',utm_source:'UTM source',utm_medium:'UTM medium',utm_campaign:'UTM campaign',utm_term:'UTM term',utm_content:'UTM content',gclid:'gclid',fbclid:'fbclid',landing_page:'Landing page'};
-const leadEvent=(lead,channel)=>{
+const waURL=(message)=>`https://wa.me/${c.WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+const leadKeys=['name','phone','email','unit','timeframe','visit_day','visit_time','requested_item','form_id','page_url',...keys,'website'];
+async function submitLead(details){
+  const source={...attribution,...details,page_url:location.href.split('#')[0]};
+  const lead=Object.fromEntries(leadKeys.map((key)=>[key,source[key]||'']));
+  const message=[
+    `Hi, I'm interested in ${c.projectName}, Madhyamgram.`,
+    `Name: ${lead.name}`,`Phone: ${lead.phone}`,`Unit type: ${lead.unit}`,`Request: ${lead.requested_item}`,
+    ...(lead.visit_day?[`Preferred day: ${lead.visit_day}`]:[]),
+    ...(lead.visit_time?[`Preferred time: ${lead.visit_time}`]:[])
+  ].join('\n');
   session.set('ge-lead-sent','1');
   submitted=true;
-  track('generate_lead',{request_item:lead.requested_item,unit_type:lead.unit,form_id:lead.form_id,lead_channel:channel});
-};
-async function submitLead(details){
-  const lead={...details,...attribution,page_url:location.href.split('#')[0],timestamp:new Date().toISOString()};
-  keys.forEach((key)=>{lead[key] ||= '';});
-  const message=[`Interested in ${c.projectName}, Madhyamgram.`,`Request: ${lead.requested_item}`,`Name: ${lead.name}`,`Mobile: +91 ${lead.phone}`,...Object.entries(links).filter(([key])=>lead[key]).map(([key,label])=>`${label}: ${lead[key]}`),'Contact consent: Yes',`Page: ${lead.page_url}`].join('\n');
-  const href=waURL(message);
-  if(c.LEAD_ENDPOINT&&!/TODO/i.test(c.LEAD_ENDPOINT)){
+  track('generate_lead',{request_item:lead.requested_item,unit_type:lead.unit,form_id:lead.form_id});
+  if(c.LEAD_ENDPOINT){
+    let deadline;
     try{
-      const response=await fetch(c.LEAD_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(lead),keepalive:true,signal:AbortSignal.timeout?.(15000)});
-      if(!response.ok)throw Error('Lead request failed');
-      leadEvent(lead,'endpoint');
-      return {channel:'endpoint'};
-    }catch{return {channel:href?'fallback':'error',href,lead};}
+      await Promise.race([
+        fetch(c.LEAD_ENDPOINT,{method:'POST',body:JSON.stringify(lead),keepalive:true}),
+        new Promise((resolve)=>{deadline=setTimeout(resolve,2500);})
+      ]);
+    }catch{/* The same WhatsApp handoff follows a network error. */}
+    finally{clearTimeout(deadline);}
   }
-  if(!href)return {channel:'pending'};
-  leadEvent(lead,'whatsapp');
-  track('click_whatsapp',{link_location:lead.form_id});
-  window.open(href,'_blank','noopener,noreferrer');
-  return {channel:'whatsapp',href};
+  return waURL(message);
 }
-window.submitLead=submitLead;
 let submitted=Boolean(session.get('ge-lead-sent'));
 const errorFor=(input,message)=>{
   const node=document.getElementById(input.getAttribute('aria-describedby'));
@@ -63,23 +59,18 @@ function resetForm(form){
   form.hidden=false;
   const wrap=form.closest('.ge-form-wrap');
   $('.ge-thanks',wrap).hidden=true;
-  $('.ge-submit-error',form).hidden=true;
   all('[aria-invalid]',form).forEach((x)=>errorFor(x,''));
 }
 all('[data-lead-form]').forEach((form)=>{
-  if(!hasWA&&(!c.LEAD_ENDPOINT||/TODO/i.test(c.LEAD_ENDPOINT))){
-    const state=$('.ge-submit-error',form);
-    state.textContent='[TODO: configure a lead endpoint or WhatsApp number]';
-    state.hidden=false;
-  }
   const send=$('[type=submit]',form), wrap=form.closest('.ge-form-wrap'), thanks=$('.ge-thanks',wrap);
   all('[aria-describedby]',form).forEach((x)=>['input','change'].forEach((type)=>x.addEventListener(type,()=>errorFor(x,''))));
   form.addEventListener('submit',async(event)=>{
     event.preventDefault();
-    if(send.disabled)return;
+    if(send.disabled||form.hidden)return;
     const values=Object.fromEntries(new FormData(form));
     values.name=(values.name||'').trim().replace(/\s+/g,' ');
     values.phone=normaliseIndianMobile(values.phone);
+    if(values.website)return;
     const blurbs={
       name:values.name.length<2?'Enter your name.':'',
       phone:values.phone?'':'Enter a valid 10-digit Indian mobile number.',
@@ -95,25 +86,14 @@ all('[data-lead-form]').forEach((form)=>{
     const label=send.textContent;
     send.disabled=true;
     send.textContent='Sending…';
-    const status=$('.ge-submit-error',form);
-    status.hidden=true;
     try{
-      const result=await submitLead({...values,consent:true,form_id:form.id});
-      if(result.channel==='pending'||result.channel==='error'){
-        status.textContent=result.channel==='pending'?'[TODO: configure a lead endpoint or WhatsApp number]':'Your enquiry could not be sent. Please try again.';
-        status.hidden=false;
-        return;
-      }
-      const wa=$('.ge-thanks__wa',thanks);
-      wa.hidden=!result.href;
-      if(result.href)wa.href=result.href;
-      wa.onclick=result.channel==='fallback'?()=>leadEvent(result.lead,'whatsapp'):null;
-      $('.ge-thanks__title',thanks).textContent=result.channel==='endpoint'?'Thank you. Your request was sent.':'Send your enquiry on WhatsApp';
-      $('.ge-thanks__text',thanks).textContent=result.channel==='endpoint'?'The channel-partner team will follow up with you.':'Tap Send in WhatsApp to share your details with the team.';
+      const href=await submitLead({...values,phone:'+91'+values.phone,form_id:form.id});
+      $('.ge-thanks__wa',thanks).href=href;
       form.hidden=true;
       thanks.hidden=false;
-      thanks.tabIndex=-1;
-      thanks.focus();
+      thanks.focus({preventScroll:true});
+      track('click_whatsapp',{link_location:form.id});
+      setTimeout(()=>{window.location.href=href;},50);
     }finally{send.disabled=false;send.textContent=label;}
   });
   $('.ge-thanks__again',thanks).addEventListener('click',()=>{resetForm(form);form.elements.namedItem('name').focus();});
@@ -238,7 +218,6 @@ all('[data-filter]').forEach((button)=>button.addEventListener('click',()=>{
   all('[data-filter]').forEach((x)=>x.setAttribute('aria-pressed',String(x===button)));
   const cards=all('[data-plan-type]');
   cards.forEach((card)=>card.hidden=filter!=='All'&&card.dataset.planType!==filter);
-  $('#plan-filter-message').hidden=cards.some((card)=>!card.hidden);
 }));
 const light=$('#lightboxModal'), stage=$('.ge-lightbox__stage',light);
 const image=new Image();
@@ -312,15 +291,6 @@ document.addEventListener('keydown',(event)=>{
     else trap(event,[menu,...focusables(nav)]);
   }
 });
-const gallery=$('.ge-gallery');
-if(gallery){
-  const layout=()=>all('figure',gallery).forEach((figure)=>{
-    const height=figure.firstElementChild.getBoundingClientRect().height+figure.lastElementChild.getBoundingClientRect().height;
-    figure.style.gridRowEnd=`span ${Math.ceil((height+14)/22)}`;
-  });
-  all('img',gallery).forEach((img)=>img.addEventListener('load',layout));
-  addEventListener('resize',layout,{passive:true});layout();
-}
 const distanceMedia=matchMedia('(min-width: 768px)');
 const showDistances=()=>all('.ge-distance').forEach((item,i)=>item.open=distanceMedia.matches||i===0);
 distanceMedia.addListener(showDistances);showDistances();
@@ -334,6 +304,18 @@ if(video){
   }
 }
 const facade=$('[data-youtube]');
+const poster=facade?.querySelector('img');
+if(poster){
+  const alternatives=[poster.dataset.fallback,poster.dataset.render].filter(Boolean);
+  const tryNext=()=>{
+    if(alternatives.length){poster.src=alternatives.shift();return;}
+    facade.closest('section').remove();
+    all('a[href="#walkthrough"]').forEach((link)=>link.closest('li').remove());
+  };
+  poster.addEventListener('error',tryNext);
+  poster.addEventListener('load',()=>{if(poster.naturalWidth<480&&alternatives.length)tryNext();});
+  if(poster.complete&&poster.naturalWidth<480)tryNext();
+}
 facade?.addEventListener('click',()=>{
   const frame=document.createElement('iframe');
   frame.title='DTC Good Earth walkthrough';

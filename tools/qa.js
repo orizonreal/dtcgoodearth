@@ -21,56 +21,135 @@ async function serveFiles(context){
 const shots=process.env.QA_SCREENSHOTS||path.join(__dirname,'../qa-screenshots');
 const widths=[280,320,360,375,390,393,412,430,768,820,1024,1280,1440,1920];
 const viewports=[...widths.map(width=>({width,height:width<=430?820:900})),{width:667,height:375,landscape:true},{width:844,height:390,landscape:true}];
-const phone='919876543210';
+const phone='918444911007';
+const leadKeys=['name','phone','email','unit','timeframe','visit_day','visit_time','requested_item','form_id','page_url','utm_source','utm_medium','utm_campaign','utm_term','utm_content','gclid','fbclid','website'];
+const mockPoster=(context)=>context.route('https://i.ytimg.com/**',route=>route.fulfill({path:path.join(root,'assets/images/social-1200x630.jpg')}));
 async function checkVisible(locator,message){
   await locator.waitFor({state:'visible'});
   assert.ok(await locator.isVisible(),message);
 }
-async function validateForms(page, withEndpoint){
-  await page.evaluate(()=>sessionStorage.setItem('ge-auto-enquiry','1'));
-  await page.reload({waitUntil:'networkidle'});
-  const requests=[
-    ['hero-form','Price details'],['visit-form','Site Visit'],
-    ['contact-form','Project details'],['enquiry-form','Price breakup – 3 BHK']
-  ];
-  for(const [id,request] of requests){
-    if(id==='enquiry-form')await page.locator('[data-enquire="Price breakup – 3 BHK"]').click();
-    const form=page.locator(`#${id}`);
-    const submit=form.locator('button[type="submit"]');
-    await submit.click();
-    await checkVisible(form.locator('[name="phone"][aria-invalid="true"]'),'Invalid phone was accepted');
-    await form.locator('[name="name"]').fill('QA Test');
-    await form.locator('[name="phone"]').fill('+91 98765 43210');
-    await form.locator('[name="unit"]').selectOption('3 BHK');
-    if(id==='visit-form'){
-      await form.locator('[name="visit_day"]').selectOption('Weekend');
-      await form.locator('[name="visit_time"]').selectOption('Morning');
+async function checkEmptyBoxes(page,suffix){
+  const failures=await page.evaluate(()=>{
+    const selector=(el)=>{
+      if(el.id)return '#'+CSS.escape(el.id);
+      const tag=el.localName;
+      const siblings=Array.from(el.parentElement.children).filter((node)=>node.localName===tag);
+      const part=tag+':nth-of-type('+(siblings.indexOf(el)+1)+')';
+      return el.parentElement===document.body?'body > '+part:selector(el.parentElement)+' > '+part;
+    };
+    const visible=(el)=>el.checkVisibility({opacityProperty:true,visibilityProperty:true})&&!el.closest('[hidden],.visually-hidden,.ge-honeypot');
+    const media='img,video,iframe,input:not([type=hidden]),select,textarea,button';
+    const content=new Map(), problems=[];
+    const nodes=Array.from(document.body.querySelectorAll('*'));
+    for(const el of nodes.reverse()){
+      if(!visible(el))continue;
+      let hasContent=el.matches(media)&&(!el.matches('img')||el.naturalWidth>0);
+      for(const node of el.childNodes){
+        if(node.nodeType===Node.ELEMENT_NODE){hasContent ||= content.get(node)===true;continue;}
+        if(node.nodeType!==Node.TEXT_NODE||!node.textContent.trim())continue;
+        const range=document.createRange();
+        range.selectNodeContents(node);
+        if(!Array.from(range.getClientRects()).some((rect)=>rect.width>0&&rect.height>0))continue;
+        hasContent=true;
+        const text=node.textContent.replace(/\[TODO: (?:company name|agent RERA number)\]/g,'');
+        if(text.includes('[TODO'))problems.push({selector:selector(el),reason:'Unexpected visible TODO'});
+      }
+      content.set(el,hasContent);
+      if(!hasContent&&el.getBoundingClientRect().height>40)problems.push({selector:selector(el),reason:'Visible box over 40 px has no content'});
     }
-    if(id==='contact-form'){
-      await form.locator('[name="email"]').fill('qa@example.test');
-      await form.locator('[name="timeframe"]').selectOption('Within 1 month');
-    }
-    await form.locator('[name="consent"]').check();
-    await submit.click();
-    await checkVisible(form.locator('xpath=..').locator('.ge-thanks'),'No submission confirmation');
-    const payload=await page.evaluate((endpoint)=>endpoint?window.lastLead:window.lastWhatsApp,withEndpoint);
-    if(withEndpoint){
-      assert.equal(payload.requested_item,request);
-      assert.equal(payload.phone,'9876543210');
-      assert.equal(payload.consent,true);
-      assert.equal(payload.utm_source,'qa');
-    }else{
-      const url=new URL(payload);
-      const msg=url.searchParams.get('text');
-      assert.equal(url.origin,'https://wa.me');
-      assert.equal(url.pathname,`/${phone}`);
-      ['Interested in DTC Good Earth',`Request: ${request}`,'Name: QA Test','Mobile: +91 9876543210','Unit type: 3 BHK','UTM source: qa','Contact consent: Yes'].forEach((part)=>assert.ok(msg.includes(part),part));
-      if(id==='visit-form')assert.ok(msg.includes('Preferred day: Weekend')&&msg.includes('Preferred time: Morning'));
-      if(id==='contact-form')assert.ok(msg.includes('Email: qa@example.test')&&msg.includes('Buying timeline: Within 1 month'));
-    }
-    if(id==='enquiry-form')await page.keyboard.press('Escape');
+    return problems;
+  });
+  for(const [i,failure] of failures.entries()){
+    const screenshot=path.join(shots,`${suffix}-empty-${i+1}.png`);
+    try{await page.locator(failure.selector).screenshot({path:screenshot,timeout:1500});}
+    catch{await page.screenshot({path:screenshot,fullPage:true});}
+    console.error(`${suffix}: ${failure.reason} at ${failure.selector} — ${screenshot}`);
   }
-  assert.equal(await page.evaluate(()=>window.dataLayer.filter(x=>x.event==='generate_lead').length),4);
+  assert.deepEqual(failures,[],`${suffix} empty-box and TODO checks`);
+}
+async function validateLead(browser,{id,request,outcome,trigger}){
+  const context=await browser.newContext({viewport:{width:390,height:820},reducedMotion:'reduce'});
+  await serveFiles(context);
+  await mockPoster(context);
+  const page=await context.newPage();
+  let observed,postedAt,handoffAt,count=0,details,thanks;
+  await page.exposeFunction('qaThanks',(link)=>{thanks=link;});
+  await page.addInitScript(()=>{
+    new MutationObserver(()=>{
+      const panel=document.querySelector('.ge-thanks:not([hidden])');
+      if(panel)void window.qaThanks(panel.querySelector('.ge-thanks__wa').href);
+    }).observe(document,{subtree:true,attributes:true,attributeFilter:['hidden']});
+  });
+  await page.route('https://script.google.com/macros/s/**/exec',async(route)=>{
+    count++;
+    postedAt=Date.now();
+    observed=route.request();
+    details=await page.evaluate((formId)=>({
+      events:window.dataLayer?.filter((entry)=>entry.event==='generate_lead').length,
+      sending:document.getElementById(formId).querySelector('button[type="submit"]').textContent,
+      disabled:document.getElementById(formId).querySelector('button[type="submit"]').disabled
+    }),id);
+    if(outcome==='timeout')return;
+    if(outcome==='error')return route.abort('failed');
+    await route.fulfill({status:200,headers:{'access-control-allow-origin':'*'},contentType:'application/json',body:'{"ok":true}'});
+  });
+  await page.route('https://wa.me/**',route=>{
+    handoffAt=Date.now();
+    return route.fulfill({status:200,body:'Mock WhatsApp destination'});
+  });
+  await page.goto(`${base}/?utm_source=qa&gclid=demo&fbclid=demo`,{waitUntil:'networkidle'});
+  await page.evaluate(()=>sessionStorage.setItem('ge-auto-enquiry','1'));
+  if(trigger)await page.locator(`[data-enquire="${trigger}"]`).first().click();
+  const form=page.locator('#'+id);
+  const submit=form.locator('button[type="submit"]');
+  await submit.click();
+  await checkVisible(form.locator('[name="phone"][aria-invalid="true"]'),'Invalid phone was accepted');
+  await form.locator('[name="name"]').fill('QA Test');
+  await form.locator('[name="phone"]').fill('09876543210');
+  await form.locator('[name="unit"]').selectOption('3 BHK');
+  if(id==='visit-form'){
+    await form.locator('[name="visit_day"]').selectOption('Weekend');
+    await form.locator('[name="visit_time"]').selectOption('Morning');
+  }
+  if(id==='contact-form'){
+    await form.locator('[name="email"]').fill('qa@example.test');
+    await form.locator('[name="timeframe"]').selectOption('Within 1 month');
+  }
+  await form.locator('[name="consent"]').check();
+  const honeypot=form.locator('[name="website"]');
+  assert.equal(await honeypot.getAttribute('tabindex'),'-1');
+  assert.equal(await honeypot.getAttribute('aria-hidden'),'true');
+  assert.equal(await honeypot.getAttribute('autocomplete'),'off');
+  await honeypot.evaluate(node=>node.value='spam');
+  await submit.click();
+  assert.equal(count,0);
+  await honeypot.evaluate(node=>node.value='');
+  const redirected=page.waitForURL('https://wa.me/**',{timeout:7000});
+  await submit.click();
+  await redirected;
+  assert.equal(count,1);
+  assert.equal(observed.method(),'POST');
+  assert.match(observed.headers()['content-type'],/^text\/plain(?:;|$)/i);
+  assert.deepEqual(details,{events:1,sending:'Sending…',disabled:true});
+  const payload=observed.postDataJSON();
+  assert.deepEqual(Object.keys(payload),leadKeys);
+  assert.deepEqual(payload,{
+    name:'QA Test',phone:'+919876543210',email:id==='contact-form'?'qa@example.test':'',unit:'3 BHK',
+    timeframe:id==='contact-form'?'Within 1 month':'',visit_day:id==='visit-form'?'Weekend':'',
+    visit_time:id==='visit-form'?'Morning':'',requested_item:request,form_id:id,
+    page_url:`${base}/?utm_source=qa&gclid=demo&fbclid=demo`,utm_source:'qa',utm_medium:'',utm_campaign:'',
+    utm_term:'',utm_content:'',gclid:'demo',fbclid:'demo',website:''
+  });
+  const url=new URL(page.url());
+  assert.equal(url.pathname,'/'+phone);
+  assert.equal(thanks,url.href);
+  assert.equal(url.searchParams.get('text'),[
+    "Hi, I'm interested in DTC Good Earth, Madhyamgram.",'Name: QA Test','Phone: +919876543210',
+    'Unit type: 3 BHK','Request: '+request,...(id==='visit-form'?['Preferred day: Weekend','Preferred time: Morning']:[])
+  ].join('\n'));
+  if(outcome==='timeout')assert.ok(handoffAt-postedAt>=2400&&handoffAt-postedAt<3000,'Timeout handoff should follow the 2.5 s wait');
+  await context.close();
+  console.log(`PASS lead ${id} / ${request} / ${outcome}`);
 }
 async function main(){
   await fs.mkdir(shots,{recursive:true});
@@ -82,6 +161,7 @@ async function main(){
       const {width,height,landscape}=bounds;
       const context=await browser.newContext({viewport:{width,height},hasTouch:width<992,reducedMotion:'reduce'});
       await serveFiles(context);
+      await mockPoster(context);
       const page=await context.newPage();
       const errors=[];
       page.on('pageerror',(e)=>errors.push(e.message));
@@ -103,6 +183,7 @@ async function main(){
       assert.ok(problems.overflow<=0,`${suffix} overflow: ${problems.overflow}`);
       assert.deepEqual(problems.broken,[],`${suffix} broken images`);
       assert.deepEqual(problems.links,[],`${suffix} broken anchors`);
+      await checkEmptyBoxes(page,suffix);
       await page.screenshot({path:path.join(shots,`${suffix}.png`),fullPage:true});
       if(width<992){
         const menu=page.locator('.ge-nav-toggle');
@@ -147,25 +228,34 @@ async function main(){
       console.log(`PASS ${suffix}`);
       await context.close();
     }
-    for(const endpoint of [false,true]){
-      const page=await browser.newPage({viewport:{width:390,height:820},hasTouch:true,reducedMotion:'reduce'});
-      await serveFiles(page.context());
-      await page.route('**/userassets/js/site-config.js',async(route)=>{
-        const response=localFiles?undefined:await route.fetch();
-        const original=localFiles?await fs.readFile(path.join(root,'userassets/js/site-config.js'),'utf8'):await response.text();
-        const routeConfig=`window.SITE_CONFIG=Object.freeze({...window.SITE_CONFIG, WHATSAPP_NUMBER:${JSON.stringify(phone)}, LEAD_ENDPOINT:${JSON.stringify(endpoint?`${base}/qa-lead`:'')}});`;
-        await route.fulfill({response,contentType:'text/javascript',body:`${original}\n${routeConfig}`});
+    for(const entry of [
+      {id:'hero-form',request:'Price details',outcome:'success'},
+      {id:'visit-form',request:'Site Visit',outcome:'timeout'},
+      {id:'contact-form',request:'Project details',outcome:'error'},
+      {id:'enquiry-form',request:'Project details',trigger:'Project details',outcome:'success'},
+      {id:'enquiry-form',request:'Brochure',trigger:'Brochure',outcome:'success'},
+      {id:'enquiry-form',request:'Detailed floor plan',trigger:'Detailed floor plan',outcome:'error'},
+      {id:'enquiry-form',request:'Price breakup – 3 BHK',trigger:'Price breakup – 3 BHK',outcome:'success'}
+    ])await validateLead(browser,entry);
+    for(const useLocal of [false,true]){
+      const context=await browser.newContext({viewport:{width:390,height:820}});
+      await serveFiles(context);
+      await context.route('https://i.ytimg.com/**',(route)=>{
+        if(!useLocal&&route.request().url().endsWith('/hqdefault.jpg')){
+          return route.fulfill({path:path.join(root,'assets/images/social-1200x630.jpg')});
+        }
+        return route.fulfill({status:404,body:'Fixture thumbnail unavailable'});
       });
-      await page.addInitScript(()=>{window.open=(url)=>{window.lastWhatsApp=url;return null;};});
-      if(endpoint)await page.route('**/qa-lead',async(route)=>{
-        const lead=route.request().postDataJSON();
-        await page.evaluate((payload)=>{window.lastLead=payload;},lead);
-        await route.fulfill({status:200,contentType:'application/json',body:'{"ok":true}'});
-      });
-      await page.goto(`${base}/?utm_source=qa&gclid=demo&fbclid=demo`,{waitUntil:'networkidle'});
-      await validateForms(page,endpoint);
-      console.log(`PASS all four forms with ${endpoint?'mock endpoint':'mock WhatsApp destination'}`);
-      await page.close();
+      const page=await context.newPage();
+      await page.goto(base,{waitUntil:'networkidle'});
+      const poster=page.locator('[data-youtube] img');
+      await poster.evaluate((image)=>{image.loading='eager';});
+      await page.waitForFunction((local)=>{
+        const image=document.querySelector('[data-youtube] img');
+        return image?.complete&&image.naturalWidth>0&&image.src.endsWith(local?image.dataset.render:'/hqdefault.jpg');
+      },useLocal);
+      await context.close();
+      console.log('PASS walkthrough poster fallback: '+(useLocal?'project render':'YouTube hqdefault'));
     }
     const missing=Object.entries({gallery:5,plans:8,map:1}).filter(([name,count])=>mediaCoverage[name]<count);
     if(missing.length){

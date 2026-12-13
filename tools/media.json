@@ -29,42 +29,42 @@
     {
       "id": "A",
       "unit": "3 BHK",
-      "area": "662 sq ft carpet"
+      "area": 662
     },
     {
       "id": "B",
-      "unit": "",
-      "area": ""
+      "unit": "2 BHK",
+      "area": 551
     },
     {
       "id": "C",
-      "unit": "",
-      "area": ""
+      "unit": "2 BHK",
+      "area": 541
     },
     {
       "id": "D",
-      "unit": "",
-      "area": ""
+      "unit": "3 BHK",
+      "area": 662
     },
     {
       "id": "E",
-      "unit": "",
-      "area": ""
+      "unit": "3 BHK",
+      "area": 752
     },
     {
       "id": "F",
       "unit": "2 BHK",
-      "area": ""
+      "area": 538
     },
     {
       "id": "F3",
-      "unit": "",
-      "area": ""
+      "unit": "3 BHK",
+      "area": 658
     },
     {
       "id": "G",
-      "unit": "",
-      "area": ""
+      "unit": "3 BHK",
+      "area": 752
     }
   ],
   "gallery": [
@@ -92,5 +92,7 @@
       "id": "06",
       "caption": "Children’s play area"
     }
-  ]
+  ],
+  "heroFile": "2025/07/Banner-1.jpg",
+  "logoFile": "2025/05/Good-Earth-Logo-2.png"
 }
