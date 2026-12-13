@@ -1,376 +1,396 @@
 {
   "logo-white": [
     {
-      "src": "assets/optimized/logo-white-160.webp",
+      "src": "assets/optimized/dtc-good-earth-white-project-logo-160.webp",
       "width": 160,
       "height": 83,
-      "fallback": "assets/optimized/logo-white.png"
+      "fallback": "assets/optimized/dtc-good-earth-white-project-logo.png"
     },
     {
-      "src": "assets/optimized/logo-white-320.webp",
+      "src": "assets/optimized/dtc-good-earth-white-project-logo-320.webp",
       "width": 320,
       "height": 166
     },
     {
-      "src": "assets/optimized/logo-white-480.webp",
+      "src": "assets/optimized/dtc-good-earth-white-project-logo-480.webp",
       "width": 480,
       "height": 250
     }
   ],
   "logo-color": [
     {
-      "src": "assets/optimized/logo-color-160.webp",
+      "src": "assets/optimized/dtc-good-earth-dark-project-logo-160.webp",
       "width": 160,
       "height": 77,
-      "fallback": "assets/optimized/logo-color.png"
+      "fallback": "assets/optimized/dtc-good-earth-dark-project-logo.png"
     },
     {
-      "src": "assets/optimized/logo-color-320.webp",
+      "src": "assets/optimized/dtc-good-earth-dark-project-logo-320.webp",
       "width": 320,
       "height": 153
     },
     {
-      "src": "assets/optimized/logo-color-480.webp",
+      "src": "assets/optimized/dtc-good-earth-dark-project-logo-480.webp",
       "width": 480,
       "height": 230
     }
   ],
   "hero": [
     {
-      "src": "assets/optimized/hero-1280.webp",
+      "src": "assets/optimized/dtc-good-earth-garden-towers-hero-1280.webp",
       "width": 1280,
       "height": 765,
-      "avif": "assets/optimized/hero-1280.avif"
+      "avif": "assets/optimized/dtc-good-earth-garden-towers-hero-1280.avif"
     },
     {
-      "src": "assets/optimized/hero-1600.webp",
+      "src": "assets/optimized/dtc-good-earth-garden-towers-hero-1600.webp",
       "width": 1600,
       "height": 957,
-      "avif": "assets/optimized/hero-1600.avif"
+      "avif": "assets/optimized/dtc-good-earth-garden-towers-hero-1600.avif"
     },
     {
-      "src": "assets/optimized/hero-1920.webp",
+      "src": "assets/optimized/dtc-good-earth-garden-towers-hero-1920.webp",
       "width": 1920,
       "height": 1148,
-      "avif": "assets/optimized/hero-1920.avif"
+      "avif": "assets/optimized/dtc-good-earth-garden-towers-hero-1920.avif"
     }
   ],
   "map": [
     {
-      "src": "assets/optimized/map-600.webp",
+      "src": "assets/optimized/dtc-good-earth-madhyamgram-location-map-600.webp",
       "width": 600,
       "height": 415
     },
     {
-      "src": "assets/optimized/map-900.webp",
+      "src": "assets/optimized/dtc-good-earth-madhyamgram-location-map-900.webp",
       "width": 900,
       "height": 622
     },
     {
-      "src": "assets/optimized/map-992.webp",
+      "src": "assets/optimized/dtc-good-earth-madhyamgram-location-map-992.webp",
       "width": 992,
       "height": 686
     }
   ],
   "plan-a": [
     {
-      "src": "assets/optimized/plan-a-900.webp",
+      "src": "assets/optimized/dtc-good-earth-floor-plan-a-3bhk-900.webp",
       "width": 900,
       "height": 1708
     },
     {
-      "src": "assets/optimized/plan-a-1600.webp",
+      "src": "assets/optimized/dtc-good-earth-floor-plan-a-3bhk-1600.webp",
       "width": 1600,
       "height": 3037
     }
   ],
   "plan-b": [
     {
-      "src": "assets/optimized/plan-b-900.webp",
+      "src": "assets/optimized/dtc-good-earth-floor-plan-b-2bhk-900.webp",
       "width": 900,
       "height": 1708
     },
     {
-      "src": "assets/optimized/plan-b-1600.webp",
+      "src": "assets/optimized/dtc-good-earth-floor-plan-b-2bhk-1600.webp",
       "width": 1600,
       "height": 3037
     }
   ],
   "plan-c": [
     {
-      "src": "assets/optimized/plan-c-900.webp",
+      "src": "assets/optimized/dtc-good-earth-floor-plan-c-2bhk-900.webp",
       "width": 900,
       "height": 1708
     },
     {
-      "src": "assets/optimized/plan-c-1600.webp",
+      "src": "assets/optimized/dtc-good-earth-floor-plan-c-2bhk-1600.webp",
       "width": 1600,
       "height": 3037
     }
   ],
   "plan-d": [
     {
-      "src": "assets/optimized/plan-d-900.webp",
+      "src": "assets/optimized/dtc-good-earth-floor-plan-d-3bhk-900.webp",
       "width": 900,
       "height": 1708
     },
     {
-      "src": "assets/optimized/plan-d-1600.webp",
+      "src": "assets/optimized/dtc-good-earth-floor-plan-d-3bhk-1600.webp",
       "width": 1600,
       "height": 3037
     }
   ],
   "plan-e": [
     {
-      "src": "assets/optimized/plan-e-900.webp",
+      "src": "assets/optimized/dtc-good-earth-floor-plan-e-3bhk-900.webp",
       "width": 900,
       "height": 1708
     },
     {
-      "src": "assets/optimized/plan-e-1600.webp",
+      "src": "assets/optimized/dtc-good-earth-floor-plan-e-3bhk-1600.webp",
       "width": 1600,
       "height": 3037
     }
   ],
   "plan-f": [
     {
-      "src": "assets/optimized/plan-f-900.webp",
+      "src": "assets/optimized/dtc-good-earth-floor-plan-f-2bhk-900.webp",
       "width": 900,
       "height": 1708
     },
     {
-      "src": "assets/optimized/plan-f-1600.webp",
+      "src": "assets/optimized/dtc-good-earth-floor-plan-f-2bhk-1600.webp",
       "width": 1600,
       "height": 3037
     }
   ],
   "plan-g": [
     {
-      "src": "assets/optimized/plan-g-900.webp",
+      "src": "assets/optimized/dtc-good-earth-floor-plan-g-3bhk-900.webp",
       "width": 900,
       "height": 1708
     },
     {
-      "src": "assets/optimized/plan-g-1600.webp",
+      "src": "assets/optimized/dtc-good-earth-floor-plan-g-3bhk-1600.webp",
       "width": 1600,
       "height": 3037
     }
   ],
   "plan-f3": [
     {
-      "src": "assets/optimized/plan-f3-840.webp",
+      "src": "assets/optimized/dtc-good-earth-floor-plan-f3-3bhk-840.webp",
       "width": 840,
       "height": 1069
     }
   ],
   "gallery-01": [
     {
-      "src": "assets/optimized/gallery-01-400.webp",
+      "src": "assets/optimized/dtc-good-earth-pool-and-apartment-towers-400.webp",
       "width": 400,
       "height": 280
     },
     {
-      "src": "assets/optimized/gallery-01-600.webp",
+      "src": "assets/optimized/dtc-good-earth-pool-and-apartment-towers-600.webp",
       "width": 600,
       "height": 421
     },
     {
-      "src": "assets/optimized/gallery-01-900.webp",
+      "src": "assets/optimized/dtc-good-earth-pool-and-apartment-towers-900.webp",
       "width": 900,
       "height": 631
     },
     {
-      "src": "assets/optimized/gallery-01-1024.webp",
+      "src": "assets/optimized/dtc-good-earth-pool-and-apartment-towers-1024.webp",
       "width": 1024,
       "height": 718
     }
   ],
   "gallery-02": [
     {
-      "src": "assets/optimized/gallery-02-400.webp",
+      "src": "assets/optimized/dtc-good-earth-bedroom-interior-400.webp",
       "width": 400,
       "height": 280
     },
     {
-      "src": "assets/optimized/gallery-02-600.webp",
+      "src": "assets/optimized/dtc-good-earth-bedroom-interior-600.webp",
       "width": 600,
       "height": 421
     },
     {
-      "src": "assets/optimized/gallery-02-900.webp",
+      "src": "assets/optimized/dtc-good-earth-bedroom-interior-900.webp",
       "width": 900,
       "height": 631
     },
     {
-      "src": "assets/optimized/gallery-02-1024.webp",
+      "src": "assets/optimized/dtc-good-earth-bedroom-interior-1024.webp",
       "width": 1024,
       "height": 718
     }
   ],
   "gallery-03": [
     {
-      "src": "assets/optimized/gallery-03-400.webp",
+      "src": "assets/optimized/dtc-good-earth-waterfront-landscaping-400.webp",
       "width": 400,
       "height": 280
     },
     {
-      "src": "assets/optimized/gallery-03-600.webp",
+      "src": "assets/optimized/dtc-good-earth-waterfront-landscaping-600.webp",
       "width": 600,
       "height": 421
     },
     {
-      "src": "assets/optimized/gallery-03-900.webp",
+      "src": "assets/optimized/dtc-good-earth-waterfront-landscaping-900.webp",
       "width": 900,
       "height": 631
     },
     {
-      "src": "assets/optimized/gallery-03-1024.webp",
+      "src": "assets/optimized/dtc-good-earth-waterfront-landscaping-1024.webp",
       "width": 1024,
       "height": 718
     }
   ],
   "gallery-04": [
     {
-      "src": "assets/optimized/gallery-04-400.webp",
+      "src": "assets/optimized/dtc-good-earth-stepped-garden-landscaped-path-400.webp",
       "width": 400,
       "height": 280
     },
     {
-      "src": "assets/optimized/gallery-04-600.webp",
+      "src": "assets/optimized/dtc-good-earth-stepped-garden-landscaped-path-600.webp",
       "width": 600,
       "height": 421
     },
     {
-      "src": "assets/optimized/gallery-04-900.webp",
+      "src": "assets/optimized/dtc-good-earth-stepped-garden-landscaped-path-900.webp",
       "width": 900,
       "height": 631
     },
     {
-      "src": "assets/optimized/gallery-04-1024.webp",
+      "src": "assets/optimized/dtc-good-earth-stepped-garden-landscaped-path-1024.webp",
       "width": 1024,
       "height": 718
     }
   ],
   "gallery-06": [
     {
-      "src": "assets/optimized/gallery-06-400.webp",
+      "src": "assets/optimized/dtc-good-earth-childrens-play-area-400.webp",
       "width": 400,
       "height": 280
     },
     {
-      "src": "assets/optimized/gallery-06-600.webp",
+      "src": "assets/optimized/dtc-good-earth-childrens-play-area-600.webp",
       "width": 600,
       "height": 421
     },
     {
-      "src": "assets/optimized/gallery-06-900.webp",
+      "src": "assets/optimized/dtc-good-earth-childrens-play-area-900.webp",
       "width": 900,
       "height": 631
     },
     {
-      "src": "assets/optimized/gallery-06-1024.webp",
+      "src": "assets/optimized/dtc-good-earth-childrens-play-area-1024.webp",
       "width": 1024,
       "height": 718
     }
   ],
   "hero-mobile": [
     {
-      "src": "assets/optimized/hero-mobile-828.webp",
+      "src": "assets/optimized/dtc-good-earth-garden-towers-hero-mobile-828.webp",
       "width": 828,
       "height": 828,
-      "avif": "assets/optimized/hero-mobile-828.avif"
+      "avif": "assets/optimized/dtc-good-earth-garden-towers-hero-mobile-828.avif"
     },
     {
-      "src": "assets/optimized/hero-mobile-1080.webp",
+      "src": "assets/optimized/dtc-good-earth-garden-towers-hero-mobile-1080.webp",
       "width": 1080,
       "height": 1080,
-      "avif": "assets/optimized/hero-mobile-1080.avif"
+      "avif": "assets/optimized/dtc-good-earth-garden-towers-hero-mobile-1080.avif"
+    }
+  ],
+  "site-visit": [
+    {
+      "src": "assets/optimized/dtc-good-earth-site-visit-evening-tower-render-600.webp",
+      "width": 600,
+      "height": 338,
+      "avif": "assets/optimized/dtc-good-earth-site-visit-evening-tower-render-600.avif"
+    },
+    {
+      "src": "assets/optimized/dtc-good-earth-site-visit-evening-tower-render-900.webp",
+      "width": 900,
+      "height": 506,
+      "avif": "assets/optimized/dtc-good-earth-site-visit-evening-tower-render-900.avif"
+    },
+    {
+      "src": "assets/optimized/dtc-good-earth-site-visit-evening-tower-render-1200.webp",
+      "width": 1200,
+      "height": 675,
+      "avif": "assets/optimized/dtc-good-earth-site-visit-evening-tower-render-1200.avif"
     }
   ],
   "highlight-pond": [
     {
-      "src": "assets/optimized/highlight-pond-400.webp",
+      "src": "assets/optimized/dtc-good-earth-natural-pond-floating-deck-400.webp",
       "width": 400,
       "height": 280
     },
     {
-      "src": "assets/optimized/highlight-pond-600.webp",
+      "src": "assets/optimized/dtc-good-earth-natural-pond-floating-deck-600.webp",
       "width": 600,
       "height": 421
     },
     {
-      "src": "assets/optimized/highlight-pond-900.webp",
+      "src": "assets/optimized/dtc-good-earth-natural-pond-floating-deck-900.webp",
       "width": 900,
       "height": 631
     },
     {
-      "src": "assets/optimized/highlight-pond-1024.webp",
+      "src": "assets/optimized/dtc-good-earth-natural-pond-floating-deck-1024.webp",
       "width": 1024,
       "height": 718
     }
   ],
   "highlight-pool": [
     {
-      "src": "assets/optimized/highlight-pool-400.webp",
+      "src": "assets/optimized/dtc-good-earth-cascading-pool-400.webp",
       "width": 400,
       "height": 227
     },
     {
-      "src": "assets/optimized/highlight-pool-600.webp",
+      "src": "assets/optimized/dtc-good-earth-cascading-pool-600.webp",
       "width": 600,
       "height": 341
     },
     {
-      "src": "assets/optimized/highlight-pool-900.webp",
+      "src": "assets/optimized/dtc-good-earth-cascading-pool-900.webp",
       "width": 900,
       "height": 511
     },
     {
-      "src": "assets/optimized/highlight-pool-1076.webp",
+      "src": "assets/optimized/dtc-good-earth-cascading-pool-1076.webp",
       "width": 1076,
       "height": 611
     }
   ],
   "highlight-homes": [
     {
-      "src": "assets/optimized/highlight-homes-400.webp",
+      "src": "assets/optimized/dtc-good-earth-apartment-towers-400.webp",
       "width": 400,
       "height": 225
     },
     {
-      "src": "assets/optimized/highlight-homes-600.webp",
+      "src": "assets/optimized/dtc-good-earth-apartment-towers-600.webp",
       "width": 600,
       "height": 338
     },
     {
-      "src": "assets/optimized/highlight-homes-900.webp",
+      "src": "assets/optimized/dtc-good-earth-apartment-towers-900.webp",
       "width": 900,
       "height": 507
     },
     {
-      "src": "assets/optimized/highlight-homes-1075.webp",
+      "src": "assets/optimized/dtc-good-earth-apartment-towers-1075.webp",
       "width": 1075,
       "height": 606
     }
   ],
   "highlight-garden": [
     {
-      "src": "assets/optimized/highlight-garden-400.webp",
+      "src": "assets/optimized/dtc-good-earth-stepped-garden-reflexology-path-400.webp",
       "width": 400,
       "height": 280
     },
     {
-      "src": "assets/optimized/highlight-garden-600.webp",
+      "src": "assets/optimized/dtc-good-earth-stepped-garden-reflexology-path-600.webp",
       "width": 600,
       "height": 421
     },
     {
-      "src": "assets/optimized/highlight-garden-900.webp",
+      "src": "assets/optimized/dtc-good-earth-stepped-garden-reflexology-path-900.webp",
       "width": 900,
       "height": 631
     },
     {
-      "src": "assets/optimized/highlight-garden-1024.webp",
+      "src": "assets/optimized/dtc-good-earth-stepped-garden-reflexology-path-1024.webp",
       "width": 1024,
       "height": 718
     }

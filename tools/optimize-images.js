@@ -21,6 +21,17 @@ async function main(){
   const config=context.window.SITE_CONFIG;
   await fs.mkdir(target,{recursive:true});
   await fs.mkdir('assets/images',{recursive:true});
+  const filenames={
+    hero:'garden-towers-hero','hero-mobile':'garden-towers-hero-mobile','site-visit':'site-visit-evening-tower-render',
+    'logo-white':'white-project-logo','logo-color':'dark-project-logo',map:'madhyamgram-location-map',
+    'highlight-pond':'natural-pond-floating-deck','highlight-pool':'cascading-pool',
+    'highlight-homes':'apartment-towers','highlight-garden':'stepped-garden-reflexology-path',
+    'gallery-01':'pool-and-apartment-towers','gallery-02':'bedroom-interior','gallery-03':'waterfront-landscaping',
+    'gallery-04':'stepped-garden-landscaped-path','gallery-06':'childrens-play-area'
+  };
+  for(const {id,unit} of config.floorPlans){
+    filenames['plan-'+id.toLowerCase()]='floor-plan-'+id.toLowerCase()+'-'+unit.toLowerCase().replace(/\s+/g,'');
+  }
   const manifest={};
   const src=(file)=>sharp(path.join(source,file));
   async function encode(key,file,widths,{plan=false,logo=false,quality=78,avif=false,square=false,avifQuality=43}={}){
@@ -30,8 +41,9 @@ async function main(){
     const info=await input().metadata();
     const max=square?Math.min(info.width,info.height):info.width;
     const rows=[];
+    const stem='dtc-good-earth-'+(filenames[key]||key);
     for(const width of [...new Set(widths.map((value)=>Math.min(value,max)))].sort((a,b)=>a-b)){
-      const output=`${target}/${key}-${width}.webp`;
+      const output=`${target}/${stem}-${width}.webp`;
       let pipe=input();
       if(plan)pipe=pipe.flatten({background:'#fff'});
       const resize=square?{width,height:width,fit:"cover",position:"centre",withoutEnlargement:true}:{width,withoutEnlargement:true};
@@ -45,7 +57,7 @@ async function main(){
       rows.push(row);
     }
     if(logo){
-      const png=`${target}/${key}.png`;
+      const png=`${target}/${stem}.png`;
       await input().resize({width:320,withoutEnlargement:true}).png().toFile(png);
       rows[0].fallback=png;
     }
@@ -64,6 +76,7 @@ async function main(){
     else await encode(key,file,[400,600,900,1440]);
   }
   await encode('hero-mobile',assets.hero,[828,1080],{quality:70,avif:true,square:true,avifQuality:36});
+  if(media.siteVisitFile&&(await largest([media.siteVisitFile])))await encode('site-visit',media.siteVisitFile,[600,900,1200],{quality:74,avif:true});
   for(const {key,file} of media.highlights){
     const candidate=assets[file]||file;
     if(candidate&&(await largest([candidate])))await encode(`highlight-${key}`,candidate,[400,600,900,1440]);

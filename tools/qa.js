@@ -28,8 +28,9 @@ async function checkVisible(locator,message){
   await locator.waitFor({state:'visible'});
   assert.ok(await locator.isVisible(),message);
 }
-async function checkEmptyBoxes(page,suffix){
-  const failures=await page.evaluate(()=>{
+async function checkEmptyBoxes(page,suffix,scope){
+  const failures=await page.evaluate((scope)=>{
+    const host=scope?document.querySelector(scope):document.body;
     const selector=(el)=>{
       if(el.id)return '#'+CSS.escape(el.id);
       const tag=el.localName;
@@ -40,7 +41,7 @@ async function checkEmptyBoxes(page,suffix){
     const visible=(el)=>el.checkVisibility({opacityProperty:true,visibilityProperty:true})&&!el.closest('[hidden],.visually-hidden,.ge-honeypot');
     const media='img,video,iframe,input:not([type=hidden]),select,textarea,button';
     const content=new Map(), problems=[];
-    const nodes=Array.from(document.body.querySelectorAll('*'));
+    const nodes=Array.from(host.querySelectorAll('*'));
     for(const el of nodes.reverse()){
       if(!visible(el))continue;
       if(Array.from(el.attributes).some(({value})=>/TODO/i.test(value)))problems.push({selector:selector(el),reason:'Unexpected TODO in an attribute'});
@@ -57,18 +58,39 @@ async function checkEmptyBoxes(page,suffix){
       content.set(el,hasContent);
       if(!hasContent&&el.getBoundingClientRect().height>40)problems.push({selector:selector(el),reason:'Visible box over 40 px has no content'});
     }
+    for(const grid of host.querySelectorAll('.ge-form__grid')){
+      if(!visible(grid))continue;
+      const style=getComputedStyle(grid);
+      const bounds=grid.getBoundingClientRect();
+      const columns=style.gridTemplateColumns.split(' ').map(parseFloat);
+      const rows=style.gridTemplateRows.split(' ').map(parseFloat);
+      const colGap=parseFloat(style.columnGap)||0;
+      const rowGap=parseFloat(style.rowGap)||0;
+      const cells=Array.from(grid.children).filter(visible).map((el)=>el.getBoundingClientRect());
+      let top=bounds.top+(parseFloat(style.paddingTop)||0);
+      for(const [row,height] of rows.entries()){
+        let left=bounds.left+(parseFloat(style.paddingLeft)||0);
+        for(const [column,width] of columns.entries()){
+          const middle=left+width/2;
+          const filled=cells.some((cell)=>cell.left<=middle&&cell.right>=middle&&cell.bottom>top+1&&cell.top<top+height-1);
+          if(!filled)problems.push({selector:selector(grid),reason:'Empty form grid cell, row '+(row+1)+', column '+(column+1)});
+          left+=width+colGap;
+        }
+        top+=height+rowGap;
+      }
+    }
     for(const script of document.querySelectorAll('script[type="application/ld+json"]')){
       if(/TODO/i.test(script.textContent))problems.push({selector:'script[type="application/ld+json"]',reason:'Unexpected TODO in JSON-LD'});
     }
     return problems;
-  });
+  },scope);
   for(const [i,failure] of failures.entries()){
     const screenshot=path.join(shots,`${suffix}-empty-${i+1}.png`);
     try{await page.locator(failure.selector).screenshot({path:screenshot,timeout:1500});}
     catch{await page.screenshot({path:screenshot,fullPage:true});}
     console.error(`${suffix}: ${failure.reason} at ${failure.selector} — ${screenshot}`);
   }
-  assert.deepEqual(failures,[],`${suffix} empty-box and TODO checks`);
+  assert.deepEqual(failures,[],`${suffix} empty-box, form-grid and TODO checks`);
 }
 async function validateLead(browser,{id,request,outcome,trigger}){
   const context=await browser.newContext({viewport:{width:390,height:820},reducedMotion:'reduce'});
@@ -199,6 +221,27 @@ async function main(){
           await page.locator(selector).screenshot({path:path.join(shots,'dtc-'+region+'-'+width+'.png'),style:'.ge-header,.ge-mobile-bar,.skip-link { visibility:hidden !important; }'});
         }
       }
+      if(!landscape&&[390,768,1024,1440].includes(width)){
+        const visit=page.locator('#visit');
+        const dimensions=await visit.evaluate((section)=>{
+          const rect=(selector)=>section.querySelector(selector).getBoundingClientRect();
+          const card=rect('.ge-visit-card'),form=rect('.ge-form--card'),grid=rect('.ge-visit-grid');
+          return {image:getComputedStyle(section.querySelector('.ge-visit-card picture')).display,ratio:card.width/card.height,
+            sameHeight:Math.abs(card.height-form.height)<1,
+            gap:parseFloat(getComputedStyle(section.querySelector('.ge-visit-grid')).gap),
+            sideBySide:Math.abs(card.top-form.top)<1,formWidth:form.width,gridWidth:grid.width};
+        });
+        if(width<768)assert.equal(dimensions.image,'none','Hide the visit image on mobile');
+        if(width===768){
+          assert.ok(Math.abs(dimensions.ratio-16/7)<0.03);
+          assert.ok(Math.abs(dimensions.formWidth-dimensions.gridWidth)<1);
+        }
+        if(width>=992){
+          assert.ok(dimensions.sameHeight&&dimensions.sideBySide,'Desktop visit cards must be equal height and side by side');
+          assert.equal(dimensions.gap,32);
+        }
+        await visit.screenshot({path:path.join(shots,'visit-'+width+'.png'),style:'.ge-header,.ge-mobile-bar,.skip-link { visibility:hidden !important; }'});
+      }
       if(width<992){
         const menu=page.locator('.ge-nav-toggle');
         await menu.click();
@@ -209,6 +252,7 @@ async function main(){
       await page.locator('.ge-hero [data-enquire]').click();
       const modal=page.locator('#enquiryModal');
       await checkVisible(modal,'Enquiry modal');
+      await checkEmptyBoxes(page,suffix+'-enquiry','#enquiryModal');
       await modal.locator('[data-bs-target="#privacyModal"]').click();
       await checkVisible(page.locator('#privacyModal'),'Privacy modal');
       await page.keyboard.press('Escape');

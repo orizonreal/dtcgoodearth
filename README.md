@@ -46,7 +46,7 @@ Run `npm run qa -- --require-media` and `npm run lighthouse` while the server is
 
 ## Media
 
-`node tools/fetch-assets.js` retrieves the base media and WordPress extras. `node tools/optimize-images.js --all` generates the published renditions and local reference derivatives. See `assets/source/index.json` and `assets/source/extras.json` for developer provenance. The sources and reference derivatives are excluded from deployments. `tools/media.json` sets image assignments and the transcribed plan values.
+`node tools/fetch-assets.js` retrieves the base media and WordPress extras. `node tools/optimize-images.js --all` generates the published renditions and local reference derivatives. See `assets/source/index.json` and `assets/source/extras.json` for developer provenance. The sources and reference derivatives are excluded from deployments. `tools/media.json` sets image assignments.
 
 | Page use | Developer artwork |
 | --- | --- |
@@ -93,7 +93,7 @@ Original media consists of 63 files plus `index.json` and `extras.json`. Scaled,
 
 ### Printed carpet areas
 
-The displayed ranges are read from `carpetRanges` in `userassets/js/site-config.js`.
+The plan captions and displayed ranges are read from `floorPlans` and `carpetRanges` in `userassets/js/site-config.js`.
 
 | Plan | Unit | Carpet area |
 | --- | --- | ---: |
@@ -114,8 +114,14 @@ The displayed ranges are read from `carpetRanges` in `userassets/js/site-config.
 - Provide the approved brochure PDF for fulfilment. Confirm the infinity pool and commercial plaza details before adding either to the copy.
 - Verify the production canonical and sitemap after deployment.
 
+## Site-visit layout and search metadata
+
+The site-visit section uses the alternate evening tower render, with 600, 900 and 1200 px AVIF and WebP variants. Mobile shows the visit benefits and form without the image. The same form posts the existing lead payload and opens WhatsApp.
+
+The answer-first summary, floor-plan sizes, amenities, and structured data use the facts in the site config. Set the optional verification token, video upload date, agent details, exact coordinates, or available-unit count when those values are confirmed.
+
 ## QA results
 
-Chromium passed all 16 requested viewports, including empty-box and placeholder checks. The seven lead scenarios used mocked Apps Script and WhatsApp requests and covered success, error and timeout. Both walkthrough poster fallbacks passed. The screenshot bundle contains seven hero widths and four contact/footer comparisons with the local Spacia reference.
+Chromium checks the 16 viewport sizes for overflow, broken images, empty boxes, empty form-grid cells, and placeholders. The seven lead scenarios use mocked Apps Script and WhatsApp requests. Screenshots cover the visit section at 390, 768, 1024 and 1440 px.
 
-The final local Lighthouse mobile run used HTTP compression and scored 99 Performance, 100 Accessibility, 100 Best Practices and 100 SEO. LCP was 1.970 seconds.
+The local Lighthouse mobile report scored 99 Performance, 100 Accessibility, 100 Best Practices and 100 SEO. LCP was 2.038 seconds. The emitted JSON-LD graph contains ApartmentComplex, WebSite, WebPage and FAQPage.

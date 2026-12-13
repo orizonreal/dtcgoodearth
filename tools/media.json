@@ -25,48 +25,6 @@
       "description": "Take an evening walk through the stepped garden and along the reflexology path."
     }
   ],
-  "plans": [
-    {
-      "id": "A",
-      "unit": "3 BHK",
-      "area": 662
-    },
-    {
-      "id": "B",
-      "unit": "2 BHK",
-      "area": 551
-    },
-    {
-      "id": "C",
-      "unit": "2 BHK",
-      "area": 541
-    },
-    {
-      "id": "D",
-      "unit": "3 BHK",
-      "area": 662
-    },
-    {
-      "id": "E",
-      "unit": "3 BHK",
-      "area": 752
-    },
-    {
-      "id": "F",
-      "unit": "2 BHK",
-      "area": 538
-    },
-    {
-      "id": "F3",
-      "unit": "3 BHK",
-      "area": 658
-    },
-    {
-      "id": "G",
-      "unit": "3 BHK",
-      "area": 752
-    }
-  ],
   "gallery": [
     {
       "id": "01",
@@ -95,5 +53,6 @@
   ],
   "heroFile": "2025/08/Banner-Image-1.jpg",
   "logoFile": "2025/05/Good-Earth-Logo-2.png",
-  "heroHasBakedText": true
+  "heroHasBakedText": true,
+  "siteVisitFile": "2025/07/Banner.jpg"
 }

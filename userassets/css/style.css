@@ -267,3 +267,44 @@ main h3 { color:var(--ge-ink); font:650 1rem/1.4 var(--ge-font-head); }
 .ge-quick-facts dt { color:var(--ge-ink); font-weight:800; }
 .ge-quick-facts dd { margin:0; }
 .ge-contact-list li > span:last-child,.ge-footer__contact li span { min-width:0; overflow-wrap:anywhere; }
+
+
+.ge-answer-first { max-width:76ch; margin:16px auto 0; color:var(--ge-text); font-size:.95rem; line-height:1.55; }
+#visit { padding-block:64px; }
+#visit .ge-section-head { margin-bottom:32px; }
+.ge-visit-grid { display:grid; gap:24px; align-items:stretch; }
+.ge-visit-card { position:relative; isolation:isolate; display:flex; flex-direction:column; justify-content:flex-end; overflow:hidden; border-radius:16px; }
+.ge-visit-card picture { z-index:-2; }
+.ge-visit-card picture,.ge-visit-card picture img { position:absolute; inset:0; width:100%; height:100%; display:block; object-fit:cover; object-position:center 62%; }
+.ge-visit-overlay { position:relative; display:grid; align-content:end; gap:10px; padding:20px; min-height:100%; color:#fff; }
+.ge-visit-overlay::before { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(180deg,transparent 0%,rgba(11,31,23,.78) 27%,rgba(11,31,23,.92) 62%); }
+.ge-visit-intro,.ge-visit-contact,.ge-visit-benefits { margin:0; }
+.ge-visit-intro { font-weight:750; }
+.ge-visit-benefits { display:grid; gap:8px; padding:0; list-style:none; }
+.ge-visit-benefits li { display:flex; gap:10px; align-items:center; }
+.ge-visit-icon { display:grid; place-items:center; flex:0 0 34px; height:34px; border-radius:50%; background:var(--ge-gold); }
+.ge-visit-icon .ge-icon { width:18px; height:18px; color:var(--ge-green-deep); }
+.ge-visit-description { display:block; color:#e7eee9; font-size:.88rem; line-height:1.35; }
+.ge-visit-contact { font-size:.85rem; }
+.ge-visit-contact a { color:#fff; text-underline-offset:3px; }
+.ge-visit-contact a:hover { color:#f4deb1; }
+.ge-visit-grid > .ge-form--card { display:flex; flex-direction:column; justify-content:center; min-width:0; }
+@media(min-width:768px) {
+  .ge-visit-grid .ge-form__grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .ge-field--full,.ge-form__grid:not(:has(> .ge-field--full)) > :last-child:nth-child(odd) { grid-column:1/-1; }
+}
+@media(min-width:768px) and (max-width:991.98px) {
+  .ge-visit-card { aspect-ratio:16/7; }
+}
+@media(min-width:992px) {
+  .ge-visit-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:32px; }
+}
+@media(max-width:767.98px) {
+  #visit { padding-block:40px; }
+  #visit .ge-section-head { margin-bottom:24px; }
+  .ge-visit-grid { gap:14px; }
+  .ge-visit-card picture,.ge-visit-overlay::before,.ge-visit-description,.ge-visit-contact { display:none; }
+  .ge-visit-overlay { padding:0; }
+  .ge-visit-icon { flex-basis:28px; height:28px; }
+  .ge-visit-icon .ge-icon { width:15px; height:15px; }
+}
