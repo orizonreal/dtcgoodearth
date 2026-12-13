@@ -23,7 +23,8 @@ const widths=[280,320,360,375,390,393,412,430,768,820,1024,1280,1440,1920];
 const viewports=[...widths.map(width=>({width,height:width<=430?820:900})),{width:667,height:375,landscape:true},{width:844,height:390,landscape:true}];
 const phone='918444911007';
 const leadKeys=['name','phone','email','unit','timeframe','visit_day','visit_time','requested_item','form_id','page_url','utm_source','utm_medium','utm_campaign','utm_term','utm_content','gclid','fbclid','website'];
-const mockPoster=(context)=>context.route('https://i.ytimg.com/**',route=>route.fulfill({path:path.join(root,'assets/images/social-1200x630.jpg')}));
+const mockPosterFile=path.join(root,require('../assets/optimized/manifest.json').social[0].src);
+const mockPoster=(context)=>context.route('https://i.ytimg.com/**',route=>route.fulfill({path:mockPosterFile}));
 async function checkVisible(locator,message){
   await locator.waitFor({state:'visible'});
   assert.ok(await locator.isVisible(),message);
@@ -54,6 +55,7 @@ async function checkEmptyBoxes(page,suffix,scope){
         if(!Array.from(range.getClientRects()).some((rect)=>rect.width>0&&rect.height>0))continue;
         hasContent=true;
         if(/TODO/i.test(node.textContent))problems.push({selector:selector(el),reason:'Unexpected visible TODO'});
+        if(/\b(?:undefined|null|NaN)\b/i.test(node.textContent))problems.push({selector:selector(el),reason:'Unexpected visible invalid value'});
       }
       content.set(el,hasContent);
       if(!hasContent&&el.getBoundingClientRect().height>40)problems.push({selector:selector(el),reason:'Visible box over 40 px has no content'});
@@ -179,11 +181,26 @@ async function validateLead(browser,{id,request,outcome,trigger}){
   await context.close();
   console.log(`PASS lead ${id} / ${request} / ${outcome}`);
 }
+async function inspectImages(page,viewport,scope='page'){
+  return page.evaluate(({viewport,scope})=>[...document.images].filter((img)=>img.checkVisibility()&&img.naturalWidth).map((img)=>{
+    const {width,height}=img.getBoundingClientRect();
+    const picture=img.closest('picture');
+    const sources=[...picture?.querySelectorAll('source')||[],img];
+    return {
+      viewport,scope,devicePixelRatio,
+      src:img.currentSrc,kind:img.closest('#walkthrough')?'YouTube poster (mocked in QA)':img.alt,
+      boxWidth:Math.round(width),boxHeight:Math.round(height),
+      browserNaturalWidth:img.naturalWidth,browserNaturalHeight:img.naturalHeight,
+      candidates:sources.flatMap((node)=>node.srcset.split(',').map((entry)=>entry.trim().split(/\s+/)[0]).filter(Boolean))
+    };
+  }),{viewport,scope});
+}
 async function main(){
   await fs.mkdir(shots,{recursive:true});
   const executablePath=process.env.CHROME_PATH;
   const browser=await chromium.launch({executablePath,headless:true,args:['--no-sandbox','--disable-gpu']});
   const mediaCoverage={gallery:0,plans:0,map:0};
+  const imageReport=[];
   try{
     for(const bounds of viewports){
       const {width,height,landscape}=bounds;
@@ -212,6 +229,11 @@ async function main(){
       assert.deepEqual(problems.broken,[],`${suffix} broken images`);
       assert.deepEqual(problems.links,[],`${suffix} broken anchors`);
       await checkEmptyBoxes(page,suffix);
+      assert.deepEqual(await page.locator('#safety .ge-safety-tile h3').allTextContents(),
+        ['Earthquake-resistant construction','24×7 CCTV surveillance','Fire safety systems','Security guards']);
+      assert.deepEqual(await page.locator('#safety .ge-safety-tile use').evaluateAll((nodes)=>nodes.map((node)=>node.getAttribute('href'))),
+        ['#i-shield-quake','#i-camera','#i-flame','#i-guard']);
+      imageReport.push(...await inspectImages(page,suffix));
       await page.screenshot({path:path.join(shots,`${suffix}.png`),fullPage:true});
       if(!landscape&&[360,390,430,768,1024,1440,1920].includes(width)){
         await page.locator('#home').screenshot({path:path.join(shots,'hero-'+width+'.png'),style:'.ge-header,.ge-mobile-bar,.skip-link { visibility:hidden !important; }'});
@@ -282,6 +304,18 @@ async function main(){
           await page.keyboard.press('Escape');
         }
       }
+      if(width===1440){
+        const controls=page.locator('[data-lightbox]:visible');
+        const lightbox=page.locator('#lightboxModal');
+        for(let i=0;i<await controls.count();i++){
+          await controls.nth(i).click();
+          await lightbox.locator('img').evaluate((img)=>img.decode());
+          const rows=await inspectImages(page,suffix,'lightbox');
+          const source=await controls.nth(i).getAttribute('data-full');
+          imageReport.push(...rows.filter(({src})=>new URL(src).pathname.endsWith('/'+source)));
+          await page.keyboard.press('Escape');
+        }
+      }
       assert.deepEqual(errors,[],`${suffix} JS or browser errors`);
       console.log(`PASS ${suffix}`);
       await context.close();
@@ -300,7 +334,7 @@ async function main(){
       await serveFiles(context);
       await context.route('https://i.ytimg.com/**',(route)=>{
         if(!useLocal&&route.request().url().endsWith('/hqdefault.jpg')){
-          return route.fulfill({path:path.join(root,'assets/images/social-1200x630.jpg')});
+          return route.fulfill({path:mockPosterFile});
         }
         return route.fulfill({status:404,body:'Fixture thumbnail unavailable'});
       });
@@ -315,6 +349,7 @@ async function main(){
       await context.close();
       console.log('PASS walkthrough poster fallback: '+(useLocal?'project render':'YouTube hqdefault'));
     }
+    await fs.writeFile(path.join(shots,'image-viewport-measurements.json'),JSON.stringify(imageReport,null,2));
     const missing=Object.entries({gallery:5,plans:8,map:1}).filter(([name,count])=>mediaCoverage[name]<count);
     if(missing.length){
       const reason='Incomplete source media: '+missing.map(([name,count])=>name+' '+mediaCoverage[name]+'/'+count).join(', ');

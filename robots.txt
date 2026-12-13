@@ -1,4 +1,3 @@
 User-agent: *
 Allow: /
-Disallow: /assets/source/
-Sitemap: https://dtcgoodearth.vercel.app/sitemap.xml
+Sitemap: https://www.goodearth-kolkata.in/sitemap.xml

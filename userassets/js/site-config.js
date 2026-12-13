@@ -1,15 +1,16 @@
 (function () {
   window.SITE_CONFIG = Object.freeze({
-    SITE_URL: 'https://dtcgoodearth.vercel.app',
+    SITE_URL: 'https://www.goodearth-kolkata.in',
     VERCEL_HOST: 'dtcgoodearth.vercel.app',
     PHONE: '+91 84449 11007',
     WHATSAPP_NUMBER: '918444911007',
     LEAD_ENDPOINT: 'https://script.google.com/macros/s/AKfycbxCOcIFIGk_gCO9ntViFVvZ6K-blaG83J4HYUk4rcIQL_5ED7CCwu4Sb7vwWW7Wvg4S/exec',
     GTM_ID: '',
+    GA4_ID: '',
     GSC_VERIFICATION: '',
     GEO: Object.freeze({ latitude: null, longitude: null }),
     LAST_UPDATED: '2026-12-13',
-    socialImage: 'assets/images/social-1200x630.jpg',
+    socialImage: '',
     projectName: 'DTC Good Earth',
     developerName: 'DTC Group',
     developerAbout: '',

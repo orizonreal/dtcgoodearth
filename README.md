@@ -4,9 +4,9 @@ Static HTML and vanilla JavaScript for an authorised DTC Group channel partner. 
 
 ## Settings and SEO
 
-The canonical site is `https://dtcgoodearth.vercel.app`. Run `npm run seo` after editing `userassets/js/site-config.js` to rebuild HTML, metadata, sitemap and structured data. The generator requires `SITE_URL`. Channel-partner identity, address, social links and GTM are optional.
+The canonical site is `https://www.goodearth-kolkata.in`. Run `npm run seo` after editing `userassets/js/site-config.js` to rebuild HTML, metadata, sitemap and structured data. The generator requires `SITE_URL`. Channel-partner identity, address, social links and GTM are optional.
 
-### When we get a custom domain
+### If the production domain changes
 
 1. Set `SITE_URL` to the new HTTPS domain in `userassets/js/site-config.js`.
 2. Run `npm run seo` and confirm the canonical, social image URLs and sitemap use the new domain.
@@ -108,8 +108,8 @@ The plan captions and displayed ranges are read from `floorPlans` and `carpetRan
 
 ## Before release
 
-- Supply the legal channel-partner name and agent WBRERA registration number if those should be displayed. Add the custom domain when available.
-- Supply the GTM ID if tracking is needed. Verify one real enquiry reaches the Sheet and opens the configured WhatsApp number.
+- Supply the legal channel-partner name and agent WBRERA registration number if those should be displayed.
+- Supply either a GTM or GA4 ID if tracking is needed. GTM takes precedence. Verify one real enquiry reaches the Sheet and opens the configured WhatsApp number.
 - Supply optional office address, social links, verified map pin, possession timing, Orchid International School distance and developer intro. Confirm whether pickup and drop should appear.
 - Provide the approved brochure PDF for fulfilment. Confirm the infinity pool and commercial plaza details before adding either to the copy.
 - Verify the production canonical and sitemap after deployment.
@@ -120,8 +120,15 @@ The site-visit section uses the alternate evening tower render, with 600, 900 an
 
 The answer-first summary, floor-plan sizes, amenities, and structured data use the facts in the site config. Set the optional verification token, video upload date, agent details, exact coordinates, or available-unit count when those values are confirmed.
 
+
+## Caching and Analytics
+
+Set the GA4 ID in site config to enable page views and the existing enquiry events. Set a GTM ID to use GTM instead. The Google tag loads after the page-load event.
+
+The SEO generator hashes stylesheet and script references. The image optimizer hashes the encoded responsive files and enforces byte budgets. Run the optimizer and then regenerate SEO metadata if source art changes.
+
 ## QA results
 
-Chromium checks the 16 viewport sizes for overflow, broken images, empty boxes, empty form-grid cells, and placeholders. The seven lead scenarios use mocked Apps Script and WhatsApp requests. Screenshots cover the visit section at 390, 768, 1024 and 1440 px.
+All 16 viewport checks passed, including the four safety titles and icons, invalid visible values, and image loading. All seven mocked lead paths passed. Separate mocked checks verified the disabled, GA4-only and GTM-precedence configurations.
 
-The local Lighthouse mobile report scored 99 Performance, 100 Accessibility, 100 Best Practices and 100 SEO. LCP was 2.038 seconds. The emitted JSON-LD graph contains ApartmentComplex, WebSite, WebPage and FAQPage.
+The local Lighthouse mobile report scored 96 Performance, 100 Accessibility, 100 Best Practices and 100 SEO, with LCP of 2.275 seconds. The image inventory records local file bytes, intrinsic dimensions and the dimensions observed during viewport QA. The externally hosted YouTube thumbnails could not be downloaded for byte-size verification.

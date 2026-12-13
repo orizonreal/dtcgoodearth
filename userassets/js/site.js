@@ -7,7 +7,12 @@
     get(key) { try { return sessionStorage.getItem(key); } catch { return null; } },
     set(key, value) { try { sessionStorage.setItem(key, value); } catch {/* Storage disabled. */ } }
   };
-  const track = (event, fields = {}) => (window.dataLayer ||= []).push({ event, ...fields });
+  const track = (event, fields = {}) => {
+    (window.dataLayer ||= []).push({ event, ...fields });
+    if (/^G-[A-Z0-9]+$/.test(c.GA4_ID) && !/^GTM-[A-Z0-9]+$/.test(c.GTM_ID) && typeof window.gtag === 'function') {
+      window.gtag('event', event, fields);
+    }
+  };
   const keys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'fbclid'];
   const params = new URLSearchParams(location.search);
   let attribution = {};
@@ -229,6 +234,8 @@
   function zoomTo(scale) { zoom = Math.max(1, Math.min(4, scale)); if (zoom === 1) x = y = 0; transform(); }
   function draw() {
     const button = slides[slide];
+    image.width = Number(button.dataset.width);
+    image.height = Number(button.dataset.height);
     image.src = button.dataset.full;
     image.alt = $('img', button).alt;
     $('.ge-lightbox figcaption', light).textContent = button.dataset.caption;
@@ -313,8 +320,16 @@
       all('a[href="#walkthrough"]').forEach((link) => link.closest('li').remove());
     };
     poster.addEventListener('error', tryNext);
-    poster.addEventListener('load', () => { if (poster.naturalWidth < 480 && alternatives.length) tryNext(); });
-    if (poster.complete && poster.naturalWidth < 480) tryNext();
+    const syncPosterSize = () => {
+      if (poster.naturalWidth < 480 && alternatives.length) { tryNext(); return; }
+      if (poster.naturalWidth && poster.naturalHeight) {
+        poster.width = poster.naturalWidth;
+        poster.height = poster.naturalHeight;
+      }
+    };
+    poster.addEventListener('load', syncPosterSize);
+    if (poster.complete && poster.naturalWidth) syncPosterSize();
+    if (poster.complete && !poster.naturalWidth) tryNext();
   }
   facade?.addEventListener('click', () => {
     const frame = document.createElement('iframe');

@@ -8,7 +8,7 @@
 - RERA: Phase 1 WBRERA/P/NOR/2025/003194 · Phase 2 WBRERA/P/NOR/2025/003792. Verify at https://rera.wb.gov.in.
 - Walkthrough: https://www.youtube.com/watch?v=pvcG4UBecT4
 - Contact: +91 84449 11007
-- Website: https://dtcgoodearth.vercel.app/
+- Website: https://www.goodearth-kolkata.in/
 
 ## Floor plans
 

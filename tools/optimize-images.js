@@ -2,6 +2,7 @@
 (function(){
 const fs=require('node:fs/promises'), path=require('node:path'), vm=require('node:vm');
 const sharp=require('sharp'), {spawnSync}=require('node:child_process');
+const {createHash}=require('node:crypto');
 process.chdir(path.join(__dirname,'..'));
 const source='assets/source', target='assets/optimized';
 async function metadata(file){return sharp(path.join(source,file)).metadata();}
@@ -34,32 +35,37 @@ async function main(){
   }
   const manifest={};
   const src=(file)=>sharp(path.join(source,file));
-  async function encode(key,file,widths,{plan=false,logo=false,quality=78,avif=false,square=false,avifQuality=43}={}){
-    if(!file)return;
-    const logoBytes=logo?await src(file).trim({threshold:12}).toBuffer():null;
-    const input=()=>logoBytes?sharp(logoBytes):src(file).rotate();
+  async function writeVariant(stem,width,format,image,quality,limit){
+    for(let q=quality;q>=20;q-=5){
+      const {data,info}=await image()[format]({quality:q,effort:6}).toBuffer({resolveWithObject:true});
+      if(data.length>limit)continue;
+      const hash=createHash('sha256').update(data).digest('hex').slice(0,8);
+      const file=`${target}/${stem}-${hash}-${width}.${format}`;
+      await fs.writeFile(file,data);
+      return {file,width:info.width,height:info.height,bytes:data.length};
+    }
+    throw new Error(`${stem}, ${width}px ${format} exceeds ${limit} bytes`);
+  }
+  async function encode(key,file,widths,{plan=false,logo=false,square=false,avifQuality=50,inputPath}={}){
+    if(!file&&!inputPath)return;
+    const original=()=>inputPath?sharp(inputPath):src(file);
+    const trimmed=logo?await original().trim({threshold:12}).toBuffer():null;
+    const input=()=>trimmed?sharp(trimmed):original().rotate();
     const info=await input().metadata();
     const max=square?Math.min(info.width,info.height):info.width;
+    if(logo&&key!=='credit'){
+      const headerWidth=Math.round(42*info.width/info.height);
+      widths=[headerWidth,headerWidth*2,150,300];
+    }
     const rows=[];
     const stem='dtc-good-earth-'+(filenames[key]||key);
     for(const width of [...new Set(widths.map((value)=>Math.min(value,max)))].sort((a,b)=>a-b)){
-      const output=`${target}/${stem}-${width}.webp`;
-      let pipe=input();
-      if(plan)pipe=pipe.flatten({background:'#fff'});
-      const resize=square?{width,height:width,fit:"cover",position:"centre",withoutEnlargement:true}:{width,withoutEnlargement:true};
-      const result=await pipe.resize(resize).webp({quality:plan?93:quality,nearLossless:plan,effort:5}).toFile(output);
-      const row={src:output,width:result.width,height:result.height};
-      if(avif){
-        row.avif=output.replace(/\.webp$/,'.avif');
-        await input().resize(resize).avif({quality:avifQuality,effort:6}).toFile(row.avif);
-        if(width===828&&result.size>90000)throw Error('828w hero WebP exceeds 90 KB.');
-      }
-      rows.push(row);
-    }
-    if(logo){
-      const png=`${target}/${stem}.png`;
-      await input().resize({width:320,withoutEnlargement:true}).png().toFile(png);
-      rows[0].fallback=png;
+      const limit=key==='hero'&&width>=1600?180000:plan&&width===1600?200000:100000;
+      const resize=square?{width,height:width,fit:'cover',position:'centre',withoutEnlargement:true}:{width,withoutEnlargement:true};
+      const image=()=>{const pipe=input().resize(resize);return plan?pipe.flatten({background:'#fff'}):pipe;};
+      const webp=await writeVariant(stem,width,'webp',image,plan?92:72,limit);
+      const avif=await writeVariant(stem,width,'avif',image,plan?60:avifQuality,limit);
+      rows.push({src:webp.file,avif:avif.file,width:webp.width,height:webp.height,...(plan&&width>480?{lightbox:true}:{})});
     }
     manifest[key]=rows;
   }
@@ -69,17 +75,17 @@ async function main(){
   if(assets.hero&&(await metadata(assets.hero)).width<1600)console.warn('Hero source is below 1600 px; output will retain its native width.');
   for(const [key,file] of Object.entries(assets)){
     if(!file || /^highlight-|^safety-|^favicon$/.test(key))continue;
-    if(key==='hero')await encode(key,file,[1280,1600,1920],{quality:76,avif:true});
-    else if(key.startsWith('plan-'))await encode(key,file,[900,1600],{plan:true});
-    else if(key==='map')await encode(key,file,[600,900,1600]);
+    if(key==='hero')await encode(key,file,[768,1024,1280,1600,1920]);
+    else if(key.startsWith('plan-'))await encode(key,file,[96,120,160,240,320,480,1600],{plan:true});
+    else if(key==='map')await encode(key,file,[320,480,600,768,992]);
     else if(key.startsWith('logo-'))await encode(key,file,[160,320,480],{logo:true});
-    else await encode(key,file,[400,600,900,1440]);
+    else await encode(key,file,[160,240,320,480,600,768,900,1200]);
   }
-  await encode('hero-mobile',assets.hero,[828,1080],{quality:70,avif:true,square:true,avifQuality:36});
-  if(media.siteVisitFile&&(await largest([media.siteVisitFile])))await encode('site-visit',media.siteVisitFile,[600,900,1200],{quality:74,avif:true});
+  await encode('hero-mobile',assets.hero,[360,480,600,828,1080],{square:true,avifQuality:42});
+  if(media.siteVisitFile&&(await largest([media.siteVisitFile])))await encode('site-visit',media.siteVisitFile,[480,600,768,900,1200]);
   for(const {key,file} of media.highlights){
     const candidate=assets[file]||file;
-    if(candidate&&(await largest([candidate])))await encode(`highlight-${key}`,candidate,[400,600,900,1440]);
+    if(candidate&&(await largest([candidate])))await encode(`highlight-${key}`,candidate,[240,320,480,600,768,900,1200]);
     else console.warn(`Confirm highlight mapping for ${key} in tools/media.json`);
   }
   if(assets.favicon){
@@ -92,15 +98,23 @@ async function main(){
     header.writeUInt32LE(png.length,14);header.writeUInt32LE(22,18);
     await fs.writeFile('favicon.ico',Buffer.concat([header,png]));
   }
-  if(assets.hero&&media.heroHasBakedText){
-    await src(assets.hero).resize(1200,630,{fit:'contain',background:'#172821'}).jpeg({quality:84}).toFile(config.socialImage);
-  }else if(assets.hero){
-    const hero=await src(assets.hero).resize(1200,630,{fit:'cover',position:sharp.strategy.attention}).toBuffer();
-    const shade=Buffer.from('<svg width="1200" height="630" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="s" x2="0" y2="1"><stop offset=".25" stop-color="#0b1f17" stop-opacity=".32"/><stop offset="1" stop-color="#0b1f17" stop-opacity=".93"/></linearGradient></defs><rect width="1200" height="630" fill="url(#s)"/></svg>');
-    const text=await sharp({text:{text:`<span foreground="#ffffff">2 &amp; 3 BHK from ${config.prices[config.startingConfiguration]}* | Madhyamgram</span>`,font:'Montserrat Semi-Bold 33',fontfile:'assets/fonts/montserrat-latin-var.woff2',rgba:true,width:1060}}).png().toBuffer();
-    const overlays=[{input:shade},{input:text,left:56,top:520}];
-    if(assets['logo-white'])overlays.push({input:await src(assets['logo-white']).resize({width:270,withoutEnlargement:true}).png().toBuffer(),left:56,top:55});
-    await sharp(hero).composite(overlays).jpeg({quality:82}).toFile(config.socialImage);
+  const creditPath='assets/brand/dishan-web-wings-logo-192.webp';
+  try{
+    await fs.access(creditPath);
+    await encode('credit',null,[40,80],{inputPath:creditPath});
+  }catch(error){if(error.code!=='ENOENT')throw error;}
+  if(assets.hero){
+    const social=()=>src(assets.hero).resize(1200,630,{fit:'contain',background:'#172821'});
+    for(let quality=82;quality>=32;quality-=5){
+      const data=await social().jpeg({quality,mozjpeg:true}).toBuffer();
+      if(data.length>100000)continue;
+      const hash=createHash('sha256').update(data).digest('hex').slice(0,8);
+      const file=`assets/images/dtc-good-earth-madhyamgram-social-${hash}-1200x630.jpg`;
+      await fs.writeFile(file,data);
+      manifest.social=[{src:file,width:1200,height:630}];
+      break;
+    }
+    if(!manifest.social)throw new Error('Social image exceeds 100 KB.');
   }
   if(process.argv.includes('--all')){
     const extraData=await fs.readFile(path.join(source,'extras.json'),'utf8').catch((error)=>{if(error.code==='ENOENT')return '[]';throw error;});
