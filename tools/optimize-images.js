@@ -23,23 +23,23 @@ async function main(){
   await fs.mkdir('assets/images',{recursive:true});
   const manifest={};
   const src=(file)=>sharp(path.join(source,file));
-  async function encode(key,file,widths,{plan=false,logo=false,quality=78,avif=false}={}){
+  async function encode(key,file,widths,{plan=false,logo=false,quality=78,avif=false,square=false,avifQuality=43}={}){
     if(!file)return;
     const logoBytes=logo?await src(file).trim({threshold:12}).toBuffer():null;
     const input=()=>logoBytes?sharp(logoBytes):src(file).rotate();
     const info=await input().metadata();
-    const max=info.width;
+    const max=square?Math.min(info.width,info.height):info.width;
     const rows=[];
     for(const width of [...new Set(widths.map((value)=>Math.min(value,max)))].sort((a,b)=>a-b)){
       const output=`${target}/${key}-${width}.webp`;
       let pipe=input();
       if(plan)pipe=pipe.flatten({background:'#fff'});
-      const resize={width,withoutEnlargement:true};
+      const resize=square?{width,height:width,fit:"cover",position:"centre",withoutEnlargement:true}:{width,withoutEnlargement:true};
       const result=await pipe.resize(resize).webp({quality:plan?93:quality,nearLossless:plan,effort:5}).toFile(output);
       const row={src:output,width:result.width,height:result.height};
       if(avif){
         row.avif=output.replace(/\.webp$/,'.avif');
-        await input().resize(resize).avif({quality:43,effort:6}).toFile(row.avif);
+        await input().resize(resize).avif({quality:avifQuality,effort:6}).toFile(row.avif);
         if(width===828&&result.size>90000)throw Error('828w hero WebP exceeds 90 KB.');
       }
       rows.push(row);
@@ -57,13 +57,13 @@ async function main(){
   if(assets.hero&&(await metadata(assets.hero)).width<1600)console.warn('Hero source is below 1600 px; output will retain its native width.');
   for(const [key,file] of Object.entries(assets)){
     if(!file || /^highlight-|^safety-|^favicon$/.test(key))continue;
-    if(key==='hero')await encode(key,file,[960,1280,1600],{quality:76,avif:true});
+    if(key==='hero')await encode(key,file,[1280,1600,1920],{quality:76,avif:true});
     else if(key.startsWith('plan-'))await encode(key,file,[900,1600],{plan:true});
     else if(key==='map')await encode(key,file,[600,900,1600]);
     else if(key.startsWith('logo-'))await encode(key,file,[160,320,480],{logo:true});
     else await encode(key,file,[400,600,900,1440]);
   }
-  await encode('hero-mobile',assets.hero,[828,1080],{quality:70,avif:true});
+  await encode('hero-mobile',assets.hero,[828,1080],{quality:70,avif:true,square:true,avifQuality:36});
   for(const {key,file} of media.highlights){
     const candidate=assets[file]||file;
     if(candidate&&(await largest([candidate])))await encode(`highlight-${key}`,candidate,[400,600,900,1440]);
@@ -79,7 +79,9 @@ async function main(){
     header.writeUInt32LE(png.length,14);header.writeUInt32LE(22,18);
     await fs.writeFile('favicon.ico',Buffer.concat([header,png]));
   }
-  if(assets.hero){
+  if(assets.hero&&media.heroHasBakedText){
+    await src(assets.hero).resize(1200,630,{fit:'contain',background:'#172821'}).jpeg({quality:84}).toFile(config.socialImage);
+  }else if(assets.hero){
     const hero=await src(assets.hero).resize(1200,630,{fit:'cover',position:sharp.strategy.attention}).toBuffer();
     const shade=Buffer.from('<svg width="1200" height="630" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="s" x2="0" y2="1"><stop offset=".25" stop-color="#0b1f17" stop-opacity=".32"/><stop offset="1" stop-color="#0b1f17" stop-opacity=".93"/></linearGradient></defs><rect width="1200" height="630" fill="url(#s)"/></svg>');
     const text=await sharp({text:{text:`<span foreground="#ffffff">2 &amp; 3 BHK from ${config.prices[config.startingConfiguration]}* | Madhyamgram</span>`,font:'Montserrat Semi-Bold 33',fontfile:'assets/fonts/montserrat-latin-var.woff2',rgba:true,width:1060}}).png().toBuffer();

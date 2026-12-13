@@ -1,11 +1,11 @@
 (function () {
   window.SITE_CONFIG = Object.freeze({
-    SITE_URL: 'https://www.TODO-domain.in',
+    SITE_URL: 'https://dtcgoodearth.vercel.app',
     VERCEL_HOST: 'dtcgoodearth.vercel.app',
     PHONE: '+91 84449 11007',
     WHATSAPP_NUMBER: '918444911007',
-    LEAD_ENDPOINT: 'https://script.google.com/macros/s/AKfycbz4Qn4yCyHeE8J4u4R-TW1bfYcwhT9_ojkQOIAE2glmXvHgox3byqO0hapUyoe7-e4J/exec',
-    GTM_ID: 'TODO GTM-XXXXXXX',
+    LEAD_ENDPOINT: 'https://script.google.com/macros/s/AKfycbxCOcIFIGk_gCO9ntViFVvZ6K-blaG83J4HYUk4rcIQL_5ED7CCwu4Sb7vwWW7Wvg4S/exec',
+    GTM_ID: '',
     GEO: Object.freeze({ latitude: null, longitude: null }),
     LAST_UPDATED: '2026-12-13',
     socialImage: 'assets/images/social-1200x630.jpg',
@@ -20,9 +20,9 @@
       'Phase 1': 'WBRERA/P/NOR/2025/003194',
       'Phase 2': 'WBRERA/P/NOR/2025/003792'
     }),
-    channelPartnerName: 'TODO Our Company Name',
-    channelPartnerReraNumber: 'TODO WBRERA/A/XXX/XXXX/XXXXXX',
-    channelPartnerAddress: 'TODO',
+    channelPartnerName: '',
+    channelPartnerReraNumber: '',
+    channelPartnerAddress: '',
     videoSrc: '',
     youtubeId: 'pvcG4UBecT4',
     pickupConfirmed: false,

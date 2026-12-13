@@ -37,22 +37,22 @@
   ],
   "hero": [
     {
-      "src": "assets/optimized/hero-960.webp",
-      "width": 960,
-      "height": 540,
-      "avif": "assets/optimized/hero-960.avif"
-    },
-    {
       "src": "assets/optimized/hero-1280.webp",
       "width": 1280,
-      "height": 720,
+      "height": 765,
       "avif": "assets/optimized/hero-1280.avif"
     },
     {
       "src": "assets/optimized/hero-1600.webp",
       "width": 1600,
-      "height": 900,
+      "height": 957,
       "avif": "assets/optimized/hero-1600.avif"
+    },
+    {
+      "src": "assets/optimized/hero-1920.webp",
+      "width": 1920,
+      "height": 1148,
+      "avif": "assets/optimized/hero-1920.avif"
     }
   ],
   "map": [
@@ -277,13 +277,13 @@
     {
       "src": "assets/optimized/hero-mobile-828.webp",
       "width": 828,
-      "height": 466,
+      "height": 828,
       "avif": "assets/optimized/hero-mobile-828.avif"
     },
     {
       "src": "assets/optimized/hero-mobile-1080.webp",
       "width": 1080,
-      "height": 608,
+      "height": 1080,
       "avif": "assets/optimized/hero-mobile-1080.avif"
     }
   ],

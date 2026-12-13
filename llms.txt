@@ -6,3 +6,4 @@
 - Prices onwards: 2 BHK ₹48 Lakh, 3 BHK ₹60 Lakh. Taxes and charges extra. Subject to change.
 - Amenities: Natural pond and floating deck, cascading swimming pool, stepped garden and reflexology path.
 - Project RERA: Phase 1 WBRERA/P/NOR/2025/003194 · Phase 2 WBRERA/P/NOR/2025/003792. Verify at https://rera.wb.gov.in.
+- Channel-partner website: https://dtcgoodearth.vercel.app/

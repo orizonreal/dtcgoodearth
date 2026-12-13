@@ -93,6 +93,7 @@
       "caption": "Children’s play area"
     }
   ],
-  "heroFile": "2025/07/Banner-1.jpg",
-  "logoFile": "2025/05/Good-Earth-Logo-2.png"
+  "heroFile": "2025/08/Banner-Image-1.jpg",
+  "logoFile": "2025/05/Good-Earth-Logo-2.png",
+  "heroHasBakedText": true
 }

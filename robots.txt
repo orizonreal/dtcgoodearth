@@ -1,3 +1,4 @@
 User-agent: *
 Allow: /
 Disallow: /assets/source/
+Sitemap: https://dtcgoodearth.vercel.app/sitemap.xml

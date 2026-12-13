@@ -76,7 +76,6 @@ all('[data-lead-form]').forEach((form)=>{
       phone:values.phone?'':'Enter a valid 10-digit Indian mobile number.',
       email:form.elements.email?.validity.typeMismatch?'Enter a valid email address.':'',
       unit:values.unit?'':'Select a unit type.',
-      consent:values.consent?'':'Accept the contact terms to continue.',
       visit_day:values.visit_day?'':'Select a preferred day.',
       visit_time:values.visit_time?'':'Select a preferred time.'
     };

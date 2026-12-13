@@ -4,15 +4,20 @@ Static HTML and vanilla JavaScript for an authorised DTC Group channel partner. 
 
 ## Settings and SEO
 
-Fill in `userassets/js/site-config.js`, then run `npm run seo`. The command rejects empty or TODO values for `channelPartnerName`, `channelPartnerReraNumber`, `PHONE`, `WHATSAPP_NUMBER` and `SITE_URL`. Use the final HTTPS site origin, an Indian display phone number and WhatsApp digits in the form `91XXXXXXXXXX`. The supplied Vercel host is configured as `dtcgoodearth.vercel.app`.
+The canonical site is `https://dtcgoodearth.vercel.app`. Run `npm run seo` after editing `userassets/js/site-config.js` to rebuild HTML, metadata, sitemap and structured data. The generator requires `SITE_URL`. Channel-partner identity, address, social links and GTM are optional.
 
-`node tools/generate-seo.js --preview` regenerates the local placeholder preview. Production SEO generates the canonical, absolute social URLs, sitemap and ApartmentComplex, FAQPage and RealEstateAgent JSON-LD. Vercel applies the noindex response header to its preview hosts. The landing page HTML has no robots noindex directive.
+### When we get a custom domain
+
+1. Set `SITE_URL` to the new HTTPS domain in `userassets/js/site-config.js`.
+2. Run `npm run seo` and confirm the canonical, social image URLs and sitemap use the new domain.
+3. Add and verify the domain in Vercel.
+4. Deploy the updated files and verify the redirect from `dtcgoodearth.vercel.app` to the new domain.
 
 If prices change, rerun the optimizer so the social image reflects them.
 
 ## Google Sheets leads
 
-The configured Apps Script writes to **DTC Good Earth Leads** in spreadsheet `1UDtBlPjCvdMm5JJfqITlalzPvU_I1O3-Y2ICdYbDv-4`. The website and the Sheet use the same 18 fields, in this order:
+The site uses `https://script.google.com/macros/s/AKfycbxCOcIFIGk_gCO9ntViFVvZ6K-blaG83J4HYUk4rcIQL_5ED7CCwu4Sb7vwWW7Wvg4S/exec`. The configured Apps Script writes to **DTC Good Earth Leads** in spreadsheet `1UDtBlPjCvdMm5JJfqITlalzPvU_I1O3-Y2ICdYbDv-4`. The website and the Sheet use the same 18 fields, in this order:
 
 ```text
 name, phone, email, unit, timeframe, visit_day, visit_time, requested_item,
@@ -20,7 +25,7 @@ form_id, page_url, utm_source, utm_medium, utm_campaign, utm_term, utm_content,
 gclid, fbclid, website
 ```
 
-Phone is normalized to `+91XXXXXXXXXX`. Missing fields are empty strings. The `website` input is a honeypot and must remain empty. The form requires contact consent. The script writes lead values as plain data and escapes formula-like values.
+Phone is normalized to `+91XXXXXXXXXX`. Missing fields are empty strings. The `website` input is a honeypot and must remain empty. The contact consent, Privacy Policy and Terms appear under the submit action. The script writes lead values as plain data and escapes formula-like values.
 
 Each form validates, disables submission and pushes `generate_lead` before posting a JSON string as plain text with keepalive. It waits up to 2.5 seconds, then shows **Open WhatsApp** and navigates the same tab to the prepared message, including when the endpoint returns an error or times out. The visitor taps Send in WhatsApp.
 
@@ -45,7 +50,7 @@ Run `npm run qa -- --require-media` and `npm run lighthouse` while the server is
 
 | Page use | Developer artwork |
 | --- | --- |
-| Hero | `2025/07/Banner-1.jpg`, 1600 × 900 evening rendering without an overlaid tagline |
+| Hero | `2025/08/Banner-Image-1.jpg`, 6048 × 3616 garden render with the logo and headline baked in |
 | Logo | `2025/05/Good-Earth-Logo-2.png`, dark logo on white |
 | Highlights | `1.png` pool, `3.png` homes, `03.jpg` waterfront, `04.jpg` stepped garden |
 | Location | `2025/07/Map.png` |
@@ -71,7 +76,7 @@ Original media consists of 63 files plus `index.json` and `extras.json`. Scaled,
 | File (original name) | Visual classification |
 | --- | --- |
 | Banner-Image-1.jpg | Landscaped tower render with an overlaid logo and tagline |
-| Banner-1.jpg | Evening exterior tower render used as the hero |
+| Banner-1.jpg | Earlier evening exterior tower render |
 | Banner.jpg | Alternate evening exterior render with a closer framing |
 | Master.svg | Empty SVG image container, no visible artwork |
 | DTC_Good-Earth-White-LOGO.png | White project logo |
@@ -103,14 +108,14 @@ The displayed ranges are read from `carpetRanges` in `userassets/js/site-config.
 
 ## Before release
 
-- Supply the legal channel-partner name, agent WBRERA registration number, and final HTTPS domain. The name and agent RERA are the only on-page placeholders.
+- Supply the legal channel-partner name and agent WBRERA registration number if those should be displayed. Add the custom domain when available.
 - Supply the GTM ID if tracking is needed. Verify one real enquiry reaches the Sheet and opens the configured WhatsApp number.
 - Supply optional office address, social links, verified map pin, possession timing, Orchid International School distance and developer intro. Confirm whether pickup and drop should appear.
 - Provide the approved brochure PDF for fulfilment. Confirm the infinity pool and commercial plaza details before adding either to the copy.
-- Verify the Vercel host header, production canonical and sitemap after deployment.
+- Verify the production canonical and sitemap after deployment.
 
 ## QA results
 
-Chromium passed all 16 requested viewports, including the empty-box and visible TODO checks. Seven lead paths passed with mocked Apps Script and WhatsApp, including success, network failure and timeout. Both walkthrough poster fallback steps passed with simulated thumbnail failures.
+Chromium passed all 16 requested viewports, including empty-box and placeholder checks. The seven lead scenarios used mocked Apps Script and WhatsApp requests and covered success, error and timeout. Both walkthrough poster fallbacks passed. The screenshot bundle contains seven hero widths and four contact/footer comparisons with the local Spacia reference.
 
-One Lighthouse mobile run on the local preview scored 94 Performance, 100 Accessibility, 100 Best Practices and 100 SEO. LCP was 2.422 seconds. The Sheet and WhatsApp tests used mocked endpoints.
+The final local Lighthouse mobile run used HTTP compression and scored 99 Performance, 100 Accessibility, 100 Best Practices and 100 SEO. LCP was 1.970 seconds.

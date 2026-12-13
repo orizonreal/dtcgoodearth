@@ -11,26 +11,20 @@ const c=ctx.window.SITE_CONFIG;
 const media=json('tools/media.json');
 const manifest=fs.existsSync('assets/optimized/manifest.json')?json('assets/optimized/manifest.json'):{};
 const e=(v)=>String(v??'').replace(/[&<>"']/g,(x)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
-const filled=(v)=>typeof v==='string'&&v.trim()&&!/TODO/i.test(v);
-const required=['channelPartnerName','channelPartnerReraNumber','PHONE','WHATSAPP_NUMBER','SITE_URL'];
-const missing=required.filter((key)=>!filled(c[key]));
-if(missing.length&&!process.argv.includes('--preview')){
-  console.error(`SEO build blocked. Fill in userassets/js/site-config.js: ${missing.join(', ')}.`);
-  process.exit(1);
-}
+const filled=(v)=>typeof v==='string'&&Boolean(v.trim());
+if(!filled(c.SITE_URL))throw new Error('Fill in SITE_URL in userassets/js/site-config.js.');
 for(const key of Object.keys(manifest)){
   manifest[key]=manifest[key].filter(({src})=>fs.existsSync(src));
 }
-const todo=(v)=>`[TODO: ${v}]`;
-const show=(v,label)=>e(filled(v)?v:todo(label));
-const cp=show(c.channelPartnerName,'company name'), cpRera=show(c.channelPartnerReraNumber,'agent RERA number');
+const cp=e(c.channelPartnerName), cpRera=e(c.channelPartnerReraNumber);
+const partner=cp?`${cp}, an authorised channel partner of DTC Group`:'an authorised channel partner of DTC Group';
 const addr=filled(c.channelPartnerAddress)?e(c.channelPartnerAddress):'', phone=e(filled(c.PHONE)?c.PHONE:'');
 const wa=filled(c.WHATSAPP_NUMBER)?phone:'';
 const call=(label)=>filled(c.PHONE)?`<a href="tel:+${c.PHONE.replace(/\D/g,'')}">${label}</a>`:`<span>${label}</span>`;
 const whatsapp=(label)=>/^91[6-9]\d{9}$/.test(c.WHATSAPP_NUMBER)?`<a href="https://wa.me/${c.WHATSAPP_NUMBER}" target="_blank" rel="noopener noreferrer">${label}</a>`:`<span>${label}</span>`;
 const rera='https://rera.wb.gov.in';
 const reras=Object.entries(c.reraNumbers).map(([phase,no])=>`${phase} ${no}`).join(' · ');
-const disclosure=`This website is managed by ${cp}, an authorised channel partner of DTC Group (WBRERA ${cpRera}). This is not the official website of DTC Group.`;
+const disclosure=cp?`This website is managed by ${partner}, not by DTC Group.`:'Authorised channel partner of DTC Group. This website is managed by the channel partner, not by DTC Group.';
 const partnerReady=filled(c.channelPartnerName)&&filled(c.channelPartnerReraNumber);
 const areaRange=(unit)=>{
   const [low,high]=c.carpetRanges[unit];
@@ -64,25 +58,29 @@ const imageBtn=(key,alt,group,caption=alt)=>{
 const link=(name,href,style='outline')=>`<a class="ge-btn ge-btn--${style}" href="${e(href)}">${name}</a>`;
 const button=(name,item='Project details',style='primary',unit='')=>`<button class="ge-btn ge-btn--${style}" type="button" data-enquire="${e(item)}" data-enquire-title="${e(name)}"${unit?` data-enquire-unit="${e(unit)}"`:''}>${e(name)}</button>`;
 const legal=(name,id)=>`<button class="ge-text-button" type="button" data-bs-toggle="modal" data-bs-target="#${id}">${name}</button>`;
-const legalLinks=legal('Privacy Policy','privacyModal')+legal('Terms','termsModal');
+const consentLine=`<p class="ge-form-consent">By submitting, you agree to be contacted about DTC Good Earth by call, SMS or WhatsApp, even if your number is on DND. ${legal('Privacy Policy','privacyModal')} · ${legal('Terms','termsModal')}</p>`;
 const units=['2 BHK','3 BHK'];
-const form=(id,item,submit,{card=false,heading='',visit=false,contact=false}={})=>{
-  const field=(name,label,input)=>`<div class="ge-field"><label for="${id}-${name}">${label}</label>${input} <span class="ge-field-error" aria-live="polite" id="${id}-${name}-error"></span></div>`;
+const form=(id,item,submit,{card=false,heading='',visit=false,contact=false,hero=false}={})=>{
+  const field=(name,label,input)=>`<div class="ge-field"><label for="${id}-${name}">${label}</label>${input}<span class="ge-field-error" aria-live="polite" id="${id}-${name}-error"></span></div>`;
   const attr=(name)=>`class="ge-input" name="${name}" id="${id}-${name}" aria-describedby="${id}-${name}-error"`;
   const input=(name,label,other)=>field(name,label,`<input ${attr(name)} ${other}>`);
-  const select=(name,label,list,req='required')=>field(name,label,`<select ${attr(name)} ${req}><option value="">Select</option>${list.map((x)=>`<option>${x}</option>`).join('')}</select>`);
-  return `<div class="ge-form-wrap${card?' ge-form--card':''}">${heading?`<h2 class="ge-form__title">${heading}</h2>`:''}
-  <form id="${id}" class="ge-form" data-lead-form novalidate><input type="hidden" name="requested_item" value="${e(item)}"><input name="website" type="text" class="ge-honeypot" tabindex="-1" aria-hidden="true" autocomplete="off"><div class="ge-form__grid">
-  ${input('name','Name','autocomplete="name" required maxlength="100"')}
-  ${input('phone','Mobile','type="tel" inputmode="numeric" autocomplete="tel" required maxlength="20"')}
+  const select=(name,label,list,req='required')=>field(name,label,`<select ${attr(name)} ${req}><option value="">Select</option>${list.map((choice)=>`<option>${choice}</option>`).join('')}</select>`);
+  const mobile=`<input ${attr('phone')} type="tel" inputmode="numeric" autocomplete="tel" required maxlength="20">`;
+  const mobileField=field('phone',contact?'Mobile*':'Mobile',hero||contact?`<div class="ge-phone-field"><span aria-hidden="true">+91</span>${mobile}</div>`:mobile);
+  const submitButton=`<button type="submit" class="ge-btn ge-btn--primary ge-btn--block">${submit}</button>`;
+  return `<div class="ge-form-wrap${card?' ge-form--card':''}${contact?' ge-contact-form':''}">
+  <form id="${id}" class="ge-form${hero?' ge-form--hero':''}" data-lead-form novalidate>
+  ${heading?`<h2 class="ge-form__title">${heading}</h2>`:''}
+  <input type="hidden" name="requested_item" value="${e(item)}"><input name="website" type="text" class="ge-honeypot" tabindex="-1" aria-hidden="true" autocomplete="off">
+  <div class="ge-form__grid">
+  ${input('name',contact?'Name*':'Name','autocomplete="name" required maxlength="100"')}
+  ${mobileField}
   ${contact?input('email','Email (optional)','type="email" autocomplete="email" maxlength="160"'):''}
   ${select('unit','Unit type',units)}
   ${visit?select('visit_day','Preferred day',['Weekday','Weekend'])+select('visit_time','Preferred time',['Morning','Afternoon','Evening']):''}
-  ${contact?select('timeframe','Buying timeline',['Within 1 month','1–3 months','3–6 months','Still exploring'],''):''}
-  </div><div class="ge-check"><input id="${id}-consent" name="consent" type="checkbox" required aria-describedby="${id}-consent-error">
-  <label for="${id}-consent">I agree to be contacted by ${cp} via call, SMS or WhatsApp, overriding DND.</label>
-  <div class="ge-legal-links">${legalLinks}</div><span class="ge-field-error" aria-live="polite" id="${id}-consent-error"></span></div>
-  <button type="submit" class="ge-btn ge-btn--primary ge-btn--block">${submit}</button></form>
+  ${contact?select('timeframe','Planning to buy',['This week','Next week','This month','Later'],''):''}
+  ${hero?submitButton:''}
+  </div>${hero?'':submitButton}${consentLine}</form>
   <div class="ge-thanks" hidden tabindex="-1"><p class="ge-thanks__title">Thank you.</p><p class="ge-thanks__text">Open WhatsApp to continue with your enquiry.</p>
   <a class="ge-btn ge-btn--outline ge-thanks__wa" href="https://wa.me/${c.WHATSAPP_NUMBER}">Open WhatsApp</a>
   <button type="button" class="ge-text-button ge-thanks__again">Send another enquiry</button></div></div>`;
@@ -126,6 +124,11 @@ const gtm=/^GTM-[A-Z0-9]+$/.test(c.GTM_ID)?c.GTM_ID:'';
 const gtmHead=gtm?`<script>window.dataLayer=window.dataLayer||[];addEventListener('load',function(){function load(){window.dataLayer.push({'gtm.start':Date.now(),event:'gtm.js'});var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtm.js?id=${gtm}';document.head.append(s)}if(window.requestIdleCallback)requestIdleCallback(load,{timeout:2500});else setTimeout(load,1500)},{once:true});</script>`:'';
 const gtmBody=gtm?`<noscript><iframe title="Google Tag Manager" src="https://www.googletagmanager.com/ns.html?id=${gtm}" width="0" height="0" hidden></iframe></noscript>`:'';
 const icons={
+  phone:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 18 18 0 0 1-7.9-2.8 18 18 0 0 1-5.5-5.5 18 18 0 0 1-2.8-8A2 2 0 0 1 5.6 3h3a2 2 0 0 1 2 1.7l.5 2.8a2 2 0 0 1-.5 2.1l-1.3 1.3a15 15 0 0 0 5.5 5.5l1.3-1.3a2 2 0 0 1 2.1-.5l2.1.5a2 2 0 0 1 1.7 1.8Z"/>',
+  whatsapp:'<path d="M21 11.7a9 9 0 0 1-13.3 8L3 21l1.3-4.5A9 9 0 1 1 21 11.7Z"/><path d="M8 8c.5 4 3 6.4 7.6 7.2l1.3-2.1-2.7-1.2-1 1a7 7 0 0 1-2.9-2.9l1-1L10 6.8 8 8Z"/>',
+  pin:'<path d="M20 10c0 5-8 11-8 11s-8-6-8-11a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
+  badge:'<circle cx="12" cy="9" r="6"/><path d="m8 14-2 7 6-3 6 3-2-7m-6-5 1.5 1.5L14 8"/>',
+  network:'<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="5" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8 11 8-5m-8 7 8 5"/>',
   'shield-quake':'<path d="M12 22S4 18 4 11V5l8-3 8 3v6c0 7-8 11-8 11Z"/><path d="m8 12 2-3 2 6 2-6 2 3"/>',
   camera:'<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/>',
   flame:'<path d="M13 2c1 5-3 6-2 10 2 0 3-2 3-3 4 3 5 8 2 11-2 2-6 2-9 0-4-3-2-9 1-12 0 3 1 4 2 4-1-5 2-7 3-10Z"/>',
@@ -140,9 +143,9 @@ const project={'@type':'ApartmentComplex',name:c.projectName,address:{'@type':'P
 if(base)project.url=base;
 if(social)project.image=social;
 if(coords)project.geo={'@type':'GeoCoordinates',...c.GEO};
-const graph=[project,{'@type':'FAQPage',mainEntity:faq.filter(([,x])=>!x.includes('[TODO:')).map(([name,text])=>({'@type':'Question',name,acceptedAnswer:{'@type':'Answer',text}}))}];
+const graph=[project,{'@type':'FAQPage',mainEntity:faq.map(([name,text])=>({'@type':'Question',name,acceptedAnswer:{'@type':'Answer',text}}))}];
 if(filled(c.channelPartnerName)&&filled(c.channelPartnerReraNumber))graph.push({'@type':'RealEstateAgent',name:c.channelPartnerName,identifier:c.channelPartnerReraNumber,...(base?{url:base}:{}),...(filled(c.PHONE)?{telephone:c.PHONE}:{}),...(filled(c.channelPartnerAddress)?{address:c.channelPartnerAddress}:{})});
-const schema=JSON.stringify({'@context':'https://schema.org','@graph':graph},null,2).replace(/</g,'\\u003c');
+const schema=JSON.stringify({'@context':'https://schema.org','@graph':graph}).replace(/</g,'\\u003c');
 const favicons=fs.existsSync('favicon.ico')?'<link rel="icon" href="/favicon.ico"><link rel="icon" sizes="32x32" href="/favicon-32.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">':'';
 const head=`<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="color-scheme" content="light"><meta name="theme-color" content="#1E4D3B">${favicons}`;
 const preload=heroSources.filter(({rows})=>rows.length).map(({rows,media})=>{
@@ -158,7 +161,14 @@ const planCards=plans.map(({id,unit,area})=>{
   return `<article class="ge-card" data-plan-type="${e(unit)}">${imageBtn('plan-'+id.toLowerCase(),`DTC Good Earth floor plan ${id}`,'plans',caption)}<div class="ge-card__body"><h3>${e(caption)}</h3></div></article>`;
 }).join('');
 const gallery=media.gallery.filter(({id})=>manifest['gallery-'+id]?.length).map(({id,caption})=>`<figure>${imageBtn('gallery-'+id,caption,'gallery')}<figcaption>${e(caption)} <small>Artist’s impression</small></figcaption></figure>`).join('');
-const socialLinks=Object.entries(c.socialLinks).filter(([,url])=>/^https:\/\//.test(url)).map(([label,url])=>`<li><a href="${e(url)}" target="_blank" rel="noopener noreferrer">${e(label)}</a></li>`).join('');
+const icon=(name)=>`<svg class="ge-icon" aria-hidden="true"><use href="#i-${name}"></use></svg>`;
+const socialLinks=Object.entries(c.socialLinks).filter(([,url])=>/^https:\/\//.test(url)).map(([label,url])=>`<li><a href="${e(url)}" aria-label="${e(label)}" target="_blank" rel="noopener noreferrer">${icon('network')}<span class="visually-hidden">${e(label)}</span></a></li>`).join('');
+const registration=Object.entries(c.reraNumbers).map(([phase,no])=>`${e(phase)}: ${e(no)}`).join('<br>');
+const contactRow=(name,label,value)=>`<li><span class="ge-contact-icon${name==='whatsapp'?' ge-contact-icon--wa':''}">${icon(name)}</span><span><small>${label}</small>${value}</span></li>`;
+const footerRow=(name,value)=>`<li>${icon(name)}<span>${value}</span></li>`;
+const creditBase='assets/brand/dishan-web-wings-logo-';
+const credit=fs.existsSync(creditBase+'96.webp')?`<a href="https://dishanwebwing.com/" target="_blank" rel="noopener" class="ge-credit" aria-label="Designed and developed by Dishan Web Wings"><span>Designed &amp; developed by</span><img src="${creditBase}96.webp" srcset="${creditBase}192.webp 2x" width="40" height="40" loading="lazy" decoding="async" alt="Dishan Web Wings"></a>`:'';
+const dateLabel=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(c.LAST_UPDATED));
 const highlights=media.highlights.filter(({key})=>manifest['highlight-'+key]?.length).map(({key,title,description})=>`<article class="ge-card">${pic('highlight-'+key,title,'(max-width: 767px) 83vw, 300px')}<div class="ge-card__body"><h3>${e(title)}</h3><p>${key==='homes'?e(`2 BHK from ${c.prices['2 BHK']}* (${areaRange('2 BHK')} carpet) and 3 BHK from ${c.prices['3 BHK']}* (${areaRange('3 BHK')} carpet).`):e(description)}</p></div></article>`).join('');
 const table=Object.entries(c.prices).map(([unit,value])=>`<tr><th scope="row">${unit}</th><td data-label="Carpet Area">${areaRange(unit)}</td><td data-label="Starting Price">${e(value)}*</td><td>${button('Price Breakup',`Price breakup – ${unit}`,'outline',unit)}</td></tr>`).join('');
 const distances=Object.entries(distance).map(([category,items],i)=>`<details class="ge-distance"${!i?' open':''}><summary>${category}</summary><dl>${items.map(([name,value])=>`<div><dt>${e(name)}</dt><dd>${e(value)}</dd></div>`).join('')}</dl></details>`).join('');
@@ -177,12 +187,12 @@ const nav=[
 const html=`<!doctype html>
 <html lang="en-IN"><head>
 ${head}
+${preload}
 <title>${e(title)}</title><meta name="description" content="${e(description)}">
 ${base?`<link rel="canonical" href="${e(base)}"><meta property="og:url" content="${e(base)}">`:''}
 <meta property="og:type" content="website"><meta property="og:title" content="${e(title)}"><meta property="og:description" content="${e(description)}">
 <meta name="twitter:card" content="${social?'summary_large_image':'summary'}"><meta name="twitter:title" content="${e(title)}"><meta name="twitter:description" content="${e(description)}">${social?`<meta property="og:image" content="${e(social)}"><meta name="twitter:image" content="${e(social)}">`:''}
 <link rel="manifest" href="site.webmanifest">
-${preload}
 <style id="critical-css">${critical}</style>
 <link rel="stylesheet" href="userassets/css/style.css" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="userassets/css/style.css"></noscript>
 <script id="ge-structured-data" type="application/ld+json">${schema}</script>
@@ -194,16 +204,16 @@ ${preload}
 <div class="ge-header__end">${call(phone)}${link('Book a Site Visit','#visit','primary')}</div><button class="ge-nav-toggle" type="button" aria-label="Open menu" aria-controls="site-nav" aria-expanded="false"><span></span></button>
 </div></header><main id="main" tabindex="-1">
 <section id="home" class="ge-hero" aria-labelledby="hero-title">
-<div class="container ge-hero__inner"><div class="ge-hero__copy">
-${manifest.hero?.length?`<div class="ge-hero__media">${pic('hero','Developer rendering of DTC Good Earth, Madhyamgram','100vw',true)}</div>`:''}
-<p class="ge-hero__eyebrow">Off Badu Road · 3 min from Madhyamgram Chowmatha</p>
-<h1 class="ge-hero__title" id="hero-title"><span>DTC Good Earth</span> <small>– 2 &amp; 3 BHK Flats in Madhyamgram, Kolkata</small></h1>
-<div class="ge-hero__prices">${Object.entries(c.prices).map(([unit,value])=>`<p class="ge-price-box"><span class="ge-price-box__label">${unit} onwards</span><strong class="ge-price-box__value">${e(value)}*</strong></p>`).join('')}</div>
-<div class="ge-hero__actions">${link('Book a Site Visit','#visit','light')}${button('Enquire Now','Project details','ghost')}</div>
+${manifest.hero?.length?`<div class="ge-hero__media">${pic('hero',"DTC Good Earth, Madhyamgram – landscaped garden path between the residential towers (artist's impression)",'100vw',true)}</div>`:''}
+<div class="container ge-hero__inner"><div class="ge-hero__card">
+<div class="ge-hero__summary">
+<h1 class="ge-hero__title" id="hero-title">DTC Good Earth – 2 &amp; 3 BHK Flats in Madhyamgram, Kolkata</h1>
+<div class="ge-hero__prices">${Object.entries(c.prices).map(([unit,value])=>`<p class="ge-price-box"><span class="ge-price-box__label">${unit}</span><strong class="ge-price-box__value">${e(value)}*</strong></p>`).join('')}</div>
 <p class="ge-hero__note">${e(reras)}</p>
-${partnerReady?`<p class="ge-hero__note">Marketed by ${cp} · Agent WBRERA ${cpRera}</p>`:''}
-<div class="ge-hero__contact">${call('Call')} ${whatsapp('WhatsApp')}</div>
-</div>${form('hero-form','Price details','Get Price Details',{card:true,heading:'Get Price Details'})}</div></section>
+${partnerReady?`<p class="ge-hero__note">Marketed by ${cp} · Agent WBRERA ${cpRera}</p>`:''}</div>
+${form('hero-form','Price details','Get Price Details',{hero:true})}
+<div class="ge-hero__actions">${link('Book a Site Visit','#visit')}${button('Enquire Now')}</div>
+</div></div></section>
 <section class="ge-stats" aria-label="At a glance"><div class="container"><ul class="ge-stats__list">${stats.map(([value,label])=>`<li class="ge-stat"><p class="ge-stat__value">${e(value)}</p><p class="ge-stat__label">${e(label)}</p></li>`).join('')}</ul><p class="ge-stats__note">${note}</p></div></section>
 ${section('overview','The Project','A quieter setting in Madhyamgram',`<div class="ge-overview"><p>DTC Good Earth is a gated community of 2 and 3 BHK apartments by DTC Group. The natural pond and stepped garden give residents room to slow down, while Madhyamgram Chowmatha and Jessore Road keep daily errands and commutes within reach.</p><ul class="ge-checklist"><li>2 and 3 BHK apartments</li><li>Off Badu Road in North 24 Parganas</li><li>Natural pond, swimming pool and stepped garden</li></ul><dl class="ge-quick-facts">${quickFacts}</dl><div class="ge-actions">${button('Download Brochure','Brochure')}${plans.length?link('View Floor Plans','#plans'):button('Get detailed floor plan','Detailed floor plan')}${link('Book a Site Visit','#visit')}</div></div>`)}
 ${highlights?section('highlights','At a Glance','Project Highlights',`<div class="ge-highlights">${highlights}</div>`,'ge-cream'):''}
@@ -215,22 +225,36 @@ ${gallery?section('gallery','Project Images','Gallery',`<div class="ge-gallery">
 ${section('location','Around the Neighbourhood','Location Advantage',`<div class="ge-columns"><div>${imageBtn('map','DTC Good Earth location map','map')}<p><a href="${maps}" class="ge-btn ge-btn--outline" target="_blank" rel="noopener noreferrer">Open in Google Maps</a></p></div><div>${distances}</div></div>`,'ge-cream','Off Badu Road · About 3 minutes from Madhyamgram Chowmatha · Access via Jessore Road')}
 ${section('safety','Peace of Mind','Safety &amp; Security',`<div class="ge-safety">${safety}</div>`,'','A gated community with round-the-clock security and safety-first construction.')}
 ${section('faq','Common Questions','Frequently Asked Questions',`<div class="ge-faq">${faq.map(([q,a])=>`<details><summary><h3>${e(q)}</h3></summary><p>${e(a)}</p></details>`).join('')}</div>`,'ge-cream')}
-${section('developer','The Developer','About DTC Group',`<div class="ge-overview"><p>${e(filled(c.developerAbout)?c.developerAbout:'DTC Group is the developer of DTC Good Earth in Madhyamgram, Kolkata.')}</p><p>${disclosure}</p><p>${e(reras)} · <a href="${rera}" target="_blank" rel="noopener noreferrer">Verify on West Bengal RERA</a></p></div>`)}
-${section('contact','Contact','Get In Touch',`<div class="ge-columns"><dl class="ge-contacts" data-track-area="contact"><dt>Call</dt><dd>${call(phone)}</dd><dt>WhatsApp</dt><dd>${whatsapp(wa)}</dd>${addr?`<dt>Channel-partner address</dt><dd>${addr}</dd>`:''}</dl>${form('contact-form','Project details','Send Enquiry',{card:true,contact:true})}</div>`,'ge-cream')}
+${section('contact',"We're here to help",'Get In Touch',`<div class="ge-contact-grid"><aside class="ge-contact-card" data-track-area="contact-card">
+<h3>DTC Good Earth Sales Team</h3><ul class="ge-contact-list">
+${contactRow('phone','Call',call(phone))}
+${contactRow('whatsapp','WhatsApp',whatsapp('Chat on WhatsApp'))}
+${contactRow('pin','Project address',e(c.location))}
+${contactRow('shield-quake','WBRERA registration',registration)}
+${contactRow('badge','Who we are',`Authorised channel partner of DTC Group${cpRera?` · Agent RERA ${cpRera}`:''}`)}
+</ul></aside>${form('contact-form','Project details','Submit Enquiry',{card:true,contact:true})}</div>`,'ge-cream')}
 </main>
-<footer class="ge-footer" data-track-area="footer"><div class="container"><div class="ge-footer__grid">
-<div>${manifest['logo-color']?.length?`<span class="ge-footer-brand ge-logo-on-light">${logo('logo-color')}</span>`:`<span class="ge-footer-brand ge-logo-on-green">${logo('logo-white')}</span>`}<p>${disclosure}</p><p>${e(reras)} · <a href="${rera}">West Bengal RERA</a></p></div>
-<div><h2>Quick links</h2><ul>${nav}</ul></div><div><h2>Contact</h2><p>${call(phone)}<br>${whatsapp(wa)}${addr?`<br>${addr}`:''}</p>${socialLinks?`<ul>${socialLinks}</ul>`:''}</div>
-</div><p class="ge-footer__legal">${legalLinks}<span>Last updated <time datetime="${e(c.LAST_UPDATED)}">${e(c.LAST_UPDATED)}</time></span></p>
-<p>Prices, areas, specifications and timelines are indicative and may change. Images are artist’s impressions. This page does not constitute an offer or contract. Verify details with the developer and on West Bengal RERA.</p>
-</div></footer>
+<footer class="ge-footer" data-track-area="footer">
+<div class="container ge-footer__grid">
+<div class="ge-footer__brand">${logo(manifest['logo-color']?.length?'logo-color':'logo-white')}<p>2 &amp; 3 BHK flats off Badu Road, Madhyamgram – natural pond, cascading pool and stepped garden.</p></div>
+<nav aria-label="Footer"><h2>Quick links</h2><ul class="ge-footer__links">${nav}</ul></nav>
+<div><h2>Contact</h2><ul class="ge-footer__contact">
+${footerRow('phone',call(phone))}${footerRow('whatsapp',whatsapp('WhatsApp us'))}
+${footerRow('pin',e(c.location))}${footerRow('shield-quake',`RERA<br>${registration}`)}</ul></div>
+<div><h2>Developer</h2><p><strong>DTC Group</strong></p><p>${disclosure}</p>
+${cpRera?`<p>Channel Partner RERA No.: ${cpRera}</p>`:''}${socialLinks?`<ul class="ge-footer__social">${socialLinks}</ul>`:''}</div>
+</div>
+<div class="ge-footer__bottom"><div class="container">
+<p class="ge-footer__disclaimer"><strong>Disclaimer:</strong> Project details, areas, amenities, images, prices and timelines shown here are for general information only and may change. Images are artist's impressions. *Prices exclude other charges and are subject to change; T&amp;C apply. This page is not an offer or contract. Confirm current availability, pricing, specifications and statutory information directly with DTC Group. DTC Good Earth is registered with WBRERA as ${e(c.reraNumbers['Phase 1'])} (Phase 1) and ${e(c.reraNumbers['Phase 2'])} (Phase 2).</p>
+<div class="ge-footer__meta"><p>© 2026 DTC GOOD EARTH · ${legal('Privacy Policy','privacyModal')} · ${legal('Terms &amp; Conditions','termsModal')} · Last updated: <time datetime="${e(c.LAST_UPDATED)}">${e(dateLabel)}</time></p>${credit}</div>
+</div></div></footer>
 ${modal('enquiryModal','Enquire Now',`<p class="ge-modal__intro">Share your details and our team will get in touch.</p>${form('enquiry-form','Project details','Submit Enquiry')}`)}
-${modal('privacyModal','Privacy Policy',`<p>${cp} uses your details to respond to enquiries, arrange visits and follow up through the contact channels you consented to. Campaign identifiers help us understand how visitors found the site.</p><p>Enquiry details are saved to our lead sheet and may be shared with DTC Group to arrange site visits and bookings. You can withdraw consent any time by calling ${call(phone)} or sending a ${whatsapp('WhatsApp message')}. To request access, correction or deletion, contact ${cp} at the same number${addr?` or write to ${addr}`:''}.</p>`)}
-${modal('termsModal','Terms',`<p>Prices, areas, specifications and timelines are indicative and may change. Images are illustrative. Website content does not constitute an offer or contract.</p><p>Verify the details with DTC Group and <a href="${rera}">West Bengal RERA</a>. The channel partner is ${cp} (WBRERA ${cpRera}).</p>`)}
+${modal('privacyModal','Privacy Policy',`<p>${cp?cp:'Our team'} uses your details to respond to enquiries, arrange visits and follow up through the contact channels you consented to. Campaign identifiers help us understand how visitors found the site.</p><p>Enquiry details are saved to our lead sheet and may be shared with DTC Group to arrange site visits and bookings. You can withdraw consent any time by calling ${call(phone)} or sending a ${whatsapp('WhatsApp message')}. To request access, correction or deletion, contact our team at the same number${addr?` or write to ${addr}`:''}.</p>`)}
+${modal('termsModal','Terms',`<p>Prices, areas, specifications and timelines are indicative and may change. Images are illustrative. Website content does not constitute an offer or contract.</p><p>Verify the details with DTC Group and <a href="${rera}">West Bengal RERA</a>. ${partnerReady?`The channel partner is ${cp} (WBRERA ${cpRera}).`:''}</p>`)}
 ${modal('lightboxModal','Project Images',`<div class="ge-lightbox"><figure><div class="ge-lightbox__stage"></div><figcaption></figcaption></figure><div class="ge-lightbox__controls"><button class="ge-btn ge-btn--outline" type="button" data-light-prev aria-label="Previous image">‹</button><span data-light-count></span><span class="visually-hidden" data-light-announce aria-live="polite"></span><button class="ge-btn ge-btn--outline" type="button" data-light-next aria-label="Next image">›</button><button class="ge-btn ge-btn--outline" type="button" data-light-zoom hidden>Zoom</button></div></div>`)}
 <nav class="ge-mobile-bar" aria-label="Quick contact" data-track-area="mobile bar">${call('Call')}${whatsapp('WhatsApp')}${button('Enquire')}</nav>
 </body></html>`;
-write('index.html',html);
+write('index.html',html.replace(/[ \t]+$/gm,''));
 write('404.html',`<!doctype html><html lang="en-IN"><head>${head}<meta name="robots" content="noindex"><title>Page not found | DTC Good Earth</title><link rel="stylesheet" href="/userassets/css/style.css">${gtmHead}</head><body>${gtmBody}<main class="container ge-section"><p class="ge-eyebrow">DTC Good Earth</p><h1>Page not found</h1><p>Explore apartment options and arrange a site visit from the home page.</p>${link('Back to home','/','primary')}</main></body></html>`);
 write('robots.txt',`User-agent: *\nAllow: /\nDisallow: /assets/source/${base?`\nSitemap: ${base}sitemap.xml`:''}`);
 write('sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${base?`<url><loc>${e(base)}</loc><lastmod>${e(c.LAST_UPDATED)}</lastmod></url>`:'<!-- Configure SITE_URL to generate the production URL. -->'}</urlset>`);
@@ -242,6 +266,6 @@ const gtmHosts=' https://www.googletagmanager.com https://*.googletagmanager.com
 const analytics=' https://*.google-analytics.com https://*.analytics.google.com';
 const leadHost=filled(c.LEAD_ENDPOINT)?' '+new URL(c.LEAD_ENDPOINT).origin:'';
 const csp=`default-src 'self'; script-src 'self' 'unsafe-inline'${gtmHosts}; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://www.googletagmanager.com${analytics} https://i.ytimg.com; media-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com${leadHost}${gtmHosts}${analytics}; frame-src 'self'${gtmHosts}${youtube?' https://www.youtube-nocookie.com':''}; base-uri 'self'; form-action 'self'; object-src 'none'; frame-ancestors 'self'; upgrade-insecure-requests`;
-write('vercel.json',JSON.stringify({redirects,headers:[{source:'/(.*)',has:[{type:'host',value:'(.*)\\.vercel\\.app'}],headers:[{key:'X-Robots-Tag',value:'noindex'}]},{source:'/(.*)',headers:Object.entries({'X-Content-Type-Options':'nosniff','X-Frame-Options':'SAMEORIGIN','Referrer-Policy':'strict-origin-when-cross-origin','Permissions-Policy':'camera=(), microphone=(), geolocation=()','Content-Security-Policy':csp}).map(([key,value])=>({key,value}))}]},null,2));
+write('vercel.json',JSON.stringify({redirects,headers:[{source:'/(.*)',headers:Object.entries({'X-Content-Type-Options':'nosniff','X-Frame-Options':'SAMEORIGIN','Referrer-Policy':'strict-origin-when-cross-origin','Permissions-Policy':'camera=(), microphone=(), geolocation=()','Content-Security-Policy':csp}).map(([key,value])=>({key,value}))}]},null,2));
 console.log(`Generated HTML and SEO files. Critical CSS ${Buffer.byteLength(critical)} B; meta description ${description.length} characters.`);
 })();

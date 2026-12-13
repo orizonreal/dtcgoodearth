@@ -43,6 +43,7 @@ async function checkEmptyBoxes(page,suffix){
     const nodes=Array.from(document.body.querySelectorAll('*'));
     for(const el of nodes.reverse()){
       if(!visible(el))continue;
+      if(Array.from(el.attributes).some(({value})=>/TODO/i.test(value)))problems.push({selector:selector(el),reason:'Unexpected TODO in an attribute'});
       let hasContent=el.matches(media)&&(!el.matches('img')||el.naturalWidth>0);
       for(const node of el.childNodes){
         if(node.nodeType===Node.ELEMENT_NODE){hasContent ||= content.get(node)===true;continue;}
@@ -51,11 +52,13 @@ async function checkEmptyBoxes(page,suffix){
         range.selectNodeContents(node);
         if(!Array.from(range.getClientRects()).some((rect)=>rect.width>0&&rect.height>0))continue;
         hasContent=true;
-        const text=node.textContent.replace(/\[TODO: (?:company name|agent RERA number)\]/g,'');
-        if(text.includes('[TODO'))problems.push({selector:selector(el),reason:'Unexpected visible TODO'});
+        if(/TODO/i.test(node.textContent))problems.push({selector:selector(el),reason:'Unexpected visible TODO'});
       }
       content.set(el,hasContent);
       if(!hasContent&&el.getBoundingClientRect().height>40)problems.push({selector:selector(el),reason:'Visible box over 40 px has no content'});
+    }
+    for(const script of document.querySelectorAll('script[type="application/ld+json"]')){
+      if(/TODO/i.test(script.textContent))problems.push({selector:'script[type="application/ld+json"]',reason:'Unexpected TODO in JSON-LD'});
     }
     return problems;
   });
@@ -113,9 +116,12 @@ async function validateLead(browser,{id,request,outcome,trigger}){
   }
   if(id==='contact-form'){
     await form.locator('[name="email"]').fill('qa@example.test');
-    await form.locator('[name="timeframe"]').selectOption('Within 1 month');
+    await form.locator('[name="timeframe"]').selectOption('This month');
   }
-  await form.locator('[name="consent"]').check();
+  assert.equal(await form.locator('input[type="checkbox"],[name="consent"]').count(),0);
+  const consent=form.locator('.ge-form-consent');
+  await checkVisible(consent,'The submit consent line is hidden');
+  assert.match(await consent.innerText(),/^By submitting, you agree to be contacted/);
   const honeypot=form.locator('[name="website"]');
   assert.equal(await honeypot.getAttribute('tabindex'),'-1');
   assert.equal(await honeypot.getAttribute('aria-hidden'),'true');
@@ -135,7 +141,7 @@ async function validateLead(browser,{id,request,outcome,trigger}){
   assert.deepEqual(Object.keys(payload),leadKeys);
   assert.deepEqual(payload,{
     name:'QA Test',phone:'+919876543210',email:id==='contact-form'?'qa@example.test':'',unit:'3 BHK',
-    timeframe:id==='contact-form'?'Within 1 month':'',visit_day:id==='visit-form'?'Weekend':'',
+    timeframe:id==='contact-form'?'This month':'',visit_day:id==='visit-form'?'Weekend':'',
     visit_time:id==='visit-form'?'Morning':'',requested_item:request,form_id:id,
     page_url:`${base}/?utm_source=qa&gclid=demo&fbclid=demo`,utm_source:'qa',utm_medium:'',utm_campaign:'',
     utm_term:'',utm_content:'',gclid:'demo',fbclid:'demo',website:''
@@ -185,6 +191,14 @@ async function main(){
       assert.deepEqual(problems.links,[],`${suffix} broken anchors`);
       await checkEmptyBoxes(page,suffix);
       await page.screenshot({path:path.join(shots,`${suffix}.png`),fullPage:true});
+      if(!landscape&&[360,390,430,768,1024,1440,1920].includes(width)){
+        await page.locator('#home').screenshot({path:path.join(shots,'hero-'+width+'.png'),style:'.ge-header,.ge-mobile-bar,.skip-link { visibility:hidden !important; }'});
+      }
+      if(!landscape&&[390,1440].includes(width)){
+        for(const [region,selector] of [['contact','#contact'],['footer','.ge-footer']]){
+          await page.locator(selector).screenshot({path:path.join(shots,'dtc-'+region+'-'+width+'.png'),style:'.ge-header,.ge-mobile-bar,.skip-link { visibility:hidden !important; }'});
+        }
+      }
       if(width<992){
         const menu=page.locator('.ge-nav-toggle');
         await menu.click();
